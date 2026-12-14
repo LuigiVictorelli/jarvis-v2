@@ -14,7 +14,7 @@ import sounddevice as sd
 from .audio import BLOCK, RATE, WAIT, Listener, VoiceDetector, load, save
 from .metrics import Meter, summary
 from .recognizer import Recognizer
-from .turn import Decision, Turn
+from .turn import Decision, decide
 
 SCRIPT = json.loads(Path(__file__).with_name("script.json").read_text())
 ROOT = Path(".speech")
@@ -30,11 +30,10 @@ def compare(line, decision: Decision | None):
         "bot": line.get("bot"),
         "prompt": line.get("prompt"),
     }
-    actual = (
-        asdict(decision) if decision else {"kind": "hold", "bot": None, "prompt": None}
-    )
+    actual = asdict(decision) if decision is not None else None
     correct = (
-        actual["kind"] == expected["kind"]
+        actual is not None
+        and actual["kind"] == expected["kind"]
         and actual["bot"] == expected["bot"]
         and words(actual["prompt"] or "") == words(expected["prompt"] or "")
     )
@@ -81,7 +80,7 @@ def microphone(captured=None):
             yield block, end
 
 
-def trial(blocks, listener, worker, turn) -> tuple[dict, Decision | None]:
+def trial(blocks, listener, worker) -> tuple[dict, Decision | None]:
     speech_end = None
     for block, timestamp in blocks:
         utterance = listener.push(block)
@@ -91,13 +90,11 @@ def trial(blocks, listener, worker, turn) -> tuple[dict, Decision | None]:
             continue
         assert speech_end is not None
         quiet = (utterance.ready - utterance.end) / RATE
-        context = turn.context
-        heard, decode_ms = worker.transcribe(utterance.audio, context)
-        decision = turn.accept(heard)
+        heard, decode_ms = worker.transcribe(utterance.audio)
+        decision = decide(heard)
         latency = perf_counter() - speech_end - WAIT / RATE
         return {
             "transcript": heard,
-            "context": context,
             "vad_end_sample": utterance.end,
             "quiet_ms": round(quiet * 1000),
             "decode_ms": round(decode_ms, 2),
@@ -114,7 +111,6 @@ def run(
     meter: Meter,
     log,
 ):
-    turn = Turn()
     for index, line in enumerate(SCRIPT):
         path = folder / f"{index}.wav"
         listener = Listener(detector)
@@ -132,7 +128,7 @@ def run(
             blocks = replay(audio)
 
         with closing(blocks):
-            result, decision = trial(blocks, listener, worker, turn)
+            result, decision = trial(blocks, listener, worker)
         if live:
             save(path, np.concatenate(captured))
         elif "vad_end_sample" in result and wave_end is not None:
@@ -151,8 +147,6 @@ def run(
             **compare(line, decision),
             **meter.sample(),
         }
-        if "error" in row:
-            row.update(actual=None, words_match=False, **{"pass": False})
         log(row)
         yield row
 

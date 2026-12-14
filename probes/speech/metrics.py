@@ -80,8 +80,7 @@ def percentiles(times):
 
 
 def summary(rows):
-    final = [r for r in rows if r["actual"] and r["actual"]["kind"] != "hold"]
-    holds = [r for r in rows if r["actual"] and r["actual"]["kind"] == "hold"]
+    final = [r for r in rows if r["actual"] is not None]
     return {
         "checks": len(rows),
         "failures": sum(not row["pass"] for row in rows),
@@ -90,7 +89,6 @@ def summary(rows):
             not row["transcript_words_match"] for row in rows
         ),
         "decisions": len(final),
-        "hold_ms": [r["latency_ms"] for r in holds],
         "max_sampled_mib": max(row["dedicated_mib"] for row in rows),
         "latency_ms": percentiles([r["latency_ms"] for r in final]),
         "waveform_latency_ms": percentiles(
