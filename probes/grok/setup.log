@@ -1,0 +1,4 @@
+2026-12-14T03:29:50.408316-03:00 hook installed global out-of-context hwnd=198064 exe=firefox.exe
+2026-12-14T03:29:50.480338-03:00 Setup only, return to prior chat via sidebar, no composer action
+2026-12-14T03:29:50.804823-03:00 prior chat confirmed
+2026-12-14T03:29:52.800043-03:00 hook stopped events=0 hwnd=198064 exe=firefox.exe

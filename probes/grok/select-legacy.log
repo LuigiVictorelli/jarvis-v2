@@ -1,0 +1,8 @@
+2026-12-14T03:25:52.9800024-03:00 tick=248063968 hook installed global out-of-context hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:25:53.0575856-03:00 tick=248064031 action=select mode=legacy target=526090 version=1.11.2.0 selected=True
+2026-12-14T03:25:53.0897779-03:00 tick=248064078 Invoke Grok Bot, Main Bot enabled=True
+LegacyIAccessiblePattern.GetIAccessible None
+LegacyIAccessiblePattern.DoDefaultAction Grok Bot, Main Bot
+selected True
+2026-12-14T03:25:55.3168142-03:00 tick=248066296 after Invoke selected=True
+2026-12-14T03:25:56.5517957-03:00 tick=248067531 hook stopped events=0 hwnd=198064 pid=7388 exe=firefox
