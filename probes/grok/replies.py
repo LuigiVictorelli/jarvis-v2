@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -20,6 +21,53 @@ PAUSE = "Pause voice memo"
 class TextReply(NamedTuple):
     body: str
     group: str
+
+
+def _text(element):
+    pattern = element.GetCurrentPattern(uia.UIA_TextPatternId)
+    if not pattern:
+        return None
+    document = pattern.QueryInterface(uia.IUIAutomationTextPattern).DocumentRange
+    return document.GetText(-1)
+
+
+def _body(group, fields, expected):
+    if len(fields) == 1:
+        body = _text(fields[0])
+        return body if body and body.split() == expected.split() else None
+
+    document = _text(group)
+    if document is not None and document.split() != expected.split():
+        document = re.sub(rf"^{re.escape(BOT)}(?:\r\n|\s)", "", document, count=1)
+        if document.split() != expected.split():
+            return None
+
+    # Text nodes can be inline. Only use separators exposed by the message.
+    source = document if document is not None else expected
+    offset = 0
+    parts = []
+    for field in fields:
+        text = _text(field)
+        if not text:
+            return None
+        if not text.isspace():
+            words = r"\s+".join(map(re.escape, text.split()))
+            match = re.compile(r"(\s*)" + words).match(source, offset)
+            if not match:
+                return None
+            if parts and not parts[-1][-1].isspace() and not text[0].isspace():
+                parts.append(match[1])
+            offset = match.end()
+        parts.append(text)
+
+    body = "".join(parts)
+    if body.split() != expected.split():
+        return None
+    if document is None or (
+        re.search(r"[\r\n]", body) and not re.search(r"[\r\n]", document)
+    ):
+        return body
+    return document
 
 
 def reply(root, prompt):
@@ -52,15 +100,14 @@ def reply(root, prompt):
     name = group.CurrentName
     if "sand-message" in group.CurrentClassName.split():
         fields = controls(group, uia.UIA_TextControlTypeId)
-        if len(fields) != 2 or fields[0].CurrentName != BOT:
+        if (
+            len(fields) < 2
+            or fields[0].CurrentName != BOT
+            or not name.startswith(BOT + " ")
+        ):
             return None
-        body = (
-            fields[1]
-            .GetCurrentPattern(uia.UIA_TextPatternId)
-            .QueryInterface(uia.IUIAutomationTextPattern)
-            .DocumentRange.GetText(-1)
-        )
-        if body and name == BOT + " " + body:
+        body = _body(group, fields[1:], name.removeprefix(BOT + " "))
+        if body and body.strip() and group.CurrentName == name:
             return TextReply(body, name)
     elif name == BOT + " voice memo":
         return group
