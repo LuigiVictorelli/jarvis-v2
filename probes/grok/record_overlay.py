@@ -22,7 +22,7 @@ from overlay_check import (
 )
 from PIL import ImageGrab
 from send import log
-from show_reply import show_reply
+from show_reply import display_seconds, show_reply
 from window_state import keyboard, snapshot
 
 
@@ -122,7 +122,7 @@ def exchange(root, recorder, window, args):
         log("screen_sha256=" + check_image(path, rect, shown["rgb_sha256"]))
         if state != "front":
             exercise(recorder, args.witness, rect)
-        recorder.watch(3)
+        recorder.watch(display_seconds(result.body))
         require(
             win32gui.IsWindowVisible(hwnd) and win32gui.GetWindowRect(hwnd) == rect,
             "Overlay disappeared during the test",

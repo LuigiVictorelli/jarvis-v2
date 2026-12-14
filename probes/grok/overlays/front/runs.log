@@ -1,0 +1,15 @@
+﻿2026-12-14T19:26:17.888453-03:00 hook installed global out-of-context hwnd=525892 exe=Grok Bot.exe
+2026-12-14T19:26:18.389985-03:00 target=525892 renderer=329642 pid=26920 pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest renderer_visible=1
+2026-12-14T19:26:18.389985-03:00 before={"target": 525892, "bounds": [620, 214, 1939, 1175], "frame": [628, 214, 1931, 1167], "normal": [620, 214, 1939, 1175], "show": 1, "flags": 0, "minimized": false, "maximized": false, "previous": 592044, "next": 131728, "visible_above": [1182630, 65838, 1377684], "monitor": "\\\\.\\DISPLAY2", "screen": [0, 0, 2560, 1440], "work": [0, 0, 2560, 1380], "primary": true, "dpi": 120, "foreground": 525892, "foreground_frame": [628, 214, 1931, 1167], "active": 525892, "focus": 525892, "focus_root": 525892, "hits": [525892, 525892, 525892, 525892, 525892, 525892, 525892, 525892, 525892]}
+2026-12-14T19:26:18.439393-03:00 DoDefaultAction 'Grok Bot, Main Bot' selected_before=True
+2026-12-14T19:26:18.612572-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'Three short lines about rain. End line 3 with 4f4419ee'
+2026-12-14T19:26:18.743866-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T19:26:18.786932-03:00 UIA element expired while reading visible You row
+2026-12-14T19:26:19.007209-03:00 heading='Grok Bot' visible sand-message='You Three short lines about rain. End line 3 with 4f4419ee' draft=empty
+2026-12-14T19:26:24.669298-03:00 reply={"body": "Clouds roll in and drop their silver threads,\nstreetlights shimmer over rooftops' heads,\nthe whole town smells of wet stone now 4f4419ee", "group": "Grok Bot Clouds roll in and drop their silver threads, streetlights shimmer over rooftops' heads, the whole town smells of wet stone now 4f4419ee"}
+2026-12-14T19:26:24.985433-03:00 shown={"hwnd": 24053870, "bounds": [1930, 30, 2530, 207], "body": "Clouds roll in and drop their silver threads,\nstreetlights shimmer over rooftops' heads,\nthe whole town smells of wet stone now 4f4419ee", "rgb_sha256": "6d59c3bcd75524e6a9a28192d40c0720c0948afb088e7794f4e23e364c52a4d5"}
+2026-12-14T19:26:25.309286-03:00 screen_sha256=a1675c5a661e7dd6c8124ddf7d000fae4831c1cc8b1f85471016a2885c3ab776
+2026-12-14T19:26:28.315666-03:00 closed=24053870
+2026-12-14T19:26:28.815183-03:00 after={"target": 525892, "bounds": [620, 214, 1939, 1175], "frame": [628, 214, 1931, 1167], "normal": [620, 214, 1939, 1175], "show": 1, "flags": 0, "minimized": false, "maximized": false, "previous": 592044, "next": 131728, "visible_above": [1182630, 65838, 1377684], "monitor": "\\\\.\\DISPLAY2", "screen": [0, 0, 2560, 1440], "work": [0, 0, 2560, 1380], "primary": true, "dpi": 120, "foreground": 525892, "foreground_frame": [628, 214, 1931, 1167], "active": 525892, "focus": 525892, "focus_root": 525892, "hits": [525892, 525892, 525892, 525892, 525892, 525892, 525892, 525892, 525892]}
+2026-12-14T19:26:30.809831-03:00 hook stopped events=0 hwnd=525892 exe=Grok Bot.exe
+2026-12-14T19:26:30.809831-03:00 PASS overlay=front

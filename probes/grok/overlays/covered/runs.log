@@ -1,0 +1,14 @@
+﻿2026-12-14T19:27:14.050389-03:00 hook installed global out-of-context hwnd=986286 exe=powershell.exe
+2026-12-14T19:27:14.515081-03:00 target=525892 renderer=329642 pid=26920 pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest renderer_visible=0
+2026-12-14T19:27:14.516083-03:00 before={"target": 525892, "bounds": [620, 214, 1939, 1175], "frame": [628, 214, 1931, 1167], "normal": [620, 214, 1939, 1175], "show": 1, "flags": 0, "minimized": false, "maximized": false, "previous": 592044, "next": 131728, "visible_above": [986286, 1182630, 65838, 1377684], "monitor": "\\\\.\\DISPLAY2", "screen": [0, 0, 2560, 1440], "work": [0, 0, 2560, 1380], "primary": true, "dpi": 120, "foreground": 986286, "foreground_frame": [0, 0, 2560, 1380], "active": 986286, "focus": 986286, "focus_root": 986286, "hits": [986286, 986286, 986286, 986286, 986286, 986286, 986286, 986286, 986286]}
+2026-12-14T19:27:14.558801-03:00 DoDefaultAction 'Grok Bot, Main Bot' selected_before=True
+2026-12-14T19:27:14.704374-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'Three short lines about clouds. End line 3 with e3a7ca71'
+2026-12-14T19:27:14.918256-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T19:27:15.113466-03:00 heading='Grok Bot' visible sand-message='You Three short lines about clouds. End line 3 with e3a7ca71' draft=empty
+2026-12-14T19:27:21.198264-03:00 reply={"body": "Clouds drift by like slow white ships,\nthe wind pulls them along in gentle trips,\nthey change their shape and never stay e3a7ca71", "group": "Grok Bot Clouds drift by like slow white ships, the wind pulls them along in gentle trips, they change their shape and never stay e3a7ca71"}
+2026-12-14T19:27:21.518791-03:00 shown={"hwnd": 3803090, "bounds": [1930, 30, 2530, 207], "body": "Clouds drift by like slow white ships,\nthe wind pulls them along in gentle trips,\nthey change their shape and never stay e3a7ca71", "rgb_sha256": "336c27544f10bd750d38caad72b449102d1bf60d0347c3c7ec65fd16d413469b"}
+2026-12-14T19:27:21.806077-03:00 screen_sha256=7fcbc958995de8937bdd59911f46467d3bdd1e033d6cfb0e0a3a298d19280bab
+2026-12-14T19:27:24.817533-03:00 closed=3803090
+2026-12-14T19:27:25.316199-03:00 after={"target": 525892, "bounds": [620, 214, 1939, 1175], "frame": [628, 214, 1931, 1167], "normal": [620, 214, 1939, 1175], "show": 1, "flags": 0, "minimized": false, "maximized": false, "previous": 592044, "next": 131728, "visible_above": [986286, 1182630, 65838, 1377684], "monitor": "\\\\.\\DISPLAY2", "screen": [0, 0, 2560, 1440], "work": [0, 0, 2560, 1380], "primary": true, "dpi": 120, "foreground": 986286, "foreground_frame": [0, 0, 2560, 1380], "active": 986286, "focus": 986286, "focus_root": 986286, "hits": [986286, 986286, 986286, 986286, 986286, 986286, 986286, 986286, 986286]}
+2026-12-14T19:27:27.313617-03:00 hook stopped events=0 hwnd=986286 exe=powershell.exe
+2026-12-14T19:27:27.313617-03:00 PASS overlay=covered

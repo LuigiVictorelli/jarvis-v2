@@ -1,0 +1,14 @@
+﻿2026-12-14T19:28:26.398486-03:00 hook installed global out-of-context hwnd=38537430 exe=powershell.exe
+2026-12-14T19:28:26.874706-03:00 target=525892 renderer=329642 pid=26920 pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest renderer_visible=0
+2026-12-14T19:28:26.874706-03:00 before={"target": 525892, "bounds": [-32000, -32000, -31840, -31972], "frame": null, "normal": [620, 214, 1939, 1175], "show": 2, "flags": 2, "minimized": true, "maximized": false, "previous": 592044, "next": 131728, "visible_above": [38537430, 1182630, 65838, 1377684], "monitor": "\\\\.\\DISPLAY2", "screen": [0, 0, 2560, 1440], "work": [0, 0, 2560, 1380], "primary": true, "dpi": 120, "foreground": 38537430, "foreground_frame": [0, 0, 2560, 1380], "active": 38537430, "focus": 38537430, "focus_root": 38537430, "hits": []}
+2026-12-14T19:28:26.920217-03:00 DoDefaultAction 'Grok Bot, Main Bot' selected_before=True
+2026-12-14T19:28:27.080515-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'Three short lines about snow. End line 3 with 6bf5ce6b'
+2026-12-14T19:28:27.300413-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T19:28:27.513093-03:00 heading='Grok Bot' visible sand-message='You Three short lines about snow. End line 3 with 6bf5ce6b' draft=empty
+2026-12-14T19:28:31.876054-03:00 reply={"body": "Snow falls quiet on the sleeping street,\na white hush settles under every step,\nthe world goes soft and still tonight 6bf5ce6b", "group": "Grok Bot Snow falls quiet on the sleeping street, a white hush settles under every step, the world goes soft and still tonight 6bf5ce6b"}
+2026-12-14T19:28:32.195837-03:00 shown={"hwnd": 30345250, "bounds": [1930, 30, 2530, 207], "body": "Snow falls quiet on the sleeping street,\na white hush settles under every step,\nthe world goes soft and still tonight 6bf5ce6b", "rgb_sha256": "da530def8567c73f7aabc9f9698da5307a824df2e1c17edd1ecc084fa9241475"}
+2026-12-14T19:28:32.482905-03:00 screen_sha256=4108d9a74a13a5d485d24c6dab3c99639b959c3e5e77dd5f1c927278e05fbc62
+2026-12-14T19:28:35.488411-03:00 closed=30345250
+2026-12-14T19:28:35.989464-03:00 after={"target": 525892, "bounds": [-32000, -32000, -31840, -31972], "frame": null, "normal": [620, 214, 1939, 1175], "show": 2, "flags": 2, "minimized": true, "maximized": false, "previous": 592044, "next": 131728, "visible_above": [38537430, 1182630, 65838, 1377684], "monitor": "\\\\.\\DISPLAY2", "screen": [0, 0, 2560, 1440], "work": [0, 0, 2560, 1380], "primary": true, "dpi": 120, "foreground": 38537430, "foreground_frame": [0, 0, 2560, 1380], "active": 38537430, "focus": 38537430, "focus_root": 38537430, "hits": []}
+2026-12-14T19:28:37.989711-03:00 hook stopped events=0 hwnd=38537430 exe=powershell.exe
+2026-12-14T19:28:37.989711-03:00 PASS overlay=minimized

@@ -1,0 +1,8 @@
+2026-12-14T19:27:59.2754976-03:00 tick=305790250 hook installed global out-of-context hwnd=4131096 pid=4976 exe=powershell focus=armed
+2026-12-14T19:28:06.1290991-03:00 tick=305797109 received down Left 2230 118 hwnd=4131096 pid=4976 exe=powershell
+2026-12-14T19:28:06.1311055-03:00 tick=305797109 received up Left 2230 118 hwnd=4131096 pid=4976 exe=powershell
+2026-12-14T19:28:06.1349648-03:00 tick=305797109 received keydown F23 hwnd=4131096 pid=4976 exe=powershell
+2026-12-14T19:28:06.1379825-03:00 tick=305797125 received keyup F23 hwnd=4131096 pid=4976 exe=powershell
+2026-12-14T19:28:06.1409785-03:00 tick=305797125 received keydown F24 hwnd=4131096 pid=4976 exe=powershell
+2026-12-14T19:28:06.1434748-03:00 tick=305797125 received keyup F24 hwnd=4131096 pid=4976 exe=powershell
+2026-12-14T19:28:11.6884553-03:00 tick=305802671 hook stopped events=0 hwnd=4131096 pid=4976 exe=powershell focus=0

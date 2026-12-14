@@ -2,6 +2,8 @@
 
 ## Show a reply in Jarvis
 
+The [six live overlay recordings](overlays/README.md) include the reply text, screen crops, window snapshots and input receipts. Both foreground hooks and the independent focus hook counted zero events in each passing exchange.
+
 Select the pinned **Grok Bot** chat and leave its latest text reply at the end of the conversation. Run the following command from the repository root.
 
 ```powershell
@@ -22,7 +24,9 @@ $state = 'covered'
 powershell.exe -NoProfile -File probes/grok/observe-overlay.ps1 -State $state -Directory "$out/$state"
 ```
 
-The test app takes focus during setup for each background case. It covers the right half of the primary work area for `partial` and the full work area for the other background cases. Both recorders start after setup. The probe checks the actual state before it sends a prompt. It clicks through the center of the overlay and presses F23 and F24 only with the test app focused. That app logs the mouse and key events it receives. The `front` recording skips input because Grok Bot must retain focus.
+The test app takes focus during setup for each background case. It covers the right half of the primary work area for `partial` and the full work area for the other background cases. If Windows denies activation, the test app checks the window under the pointer and clicks its own surface. Both recorders start after setup.
+
+The probe checks the actual state before it sends a prompt. It clicks through the center of the overlay and presses F23 and F24 only with the test app focused. That app logs the mouse and key events it receives. The `front` recording skips input because Grok Bot must retain focus.
 
 Each attempt writes `runs.log` and `witness.log`. The probe saves `overlay.png` only when the visible crop matches the full rendered reply pixel for pixel. Even one focus event during delivery fails the recording. Keep failed attempts separate.
 

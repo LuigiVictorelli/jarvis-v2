@@ -10,6 +10,10 @@ from replies import stable_text
 from window_state import snapshot
 
 
+def display_seconds(body):
+    return max(8, len(body.split()) / 3)
+
+
 @contextmanager
 def show_reply(root, recorder, window, prompt):
     result = stable_text(root, recorder, prompt)
@@ -25,7 +29,7 @@ def main():
         root = send.connect(recorder)
         window = snapshot(root.CurrentNativeWindowHandle)
         with show_reply(root, recorder, window, None) as (result, _):
-            deadline = time.monotonic() + max(8, len(result.body.split()) / 3)
+            deadline = time.monotonic() + display_seconds(result.body)
             while time.monotonic() < deadline:
                 recorder.pump()
                 time.sleep(0.01)

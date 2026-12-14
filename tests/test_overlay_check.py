@@ -11,6 +11,7 @@ from PIL import Image
 
 from probes.grok.overlay_check import (
     STATES,
+    check_recording,
     check_state,
     reference_image,
     verify,
@@ -18,6 +19,29 @@ from probes.grok.overlay_check import (
 )
 
 GROK = Path(__file__).parents[1] / "probes" / "grok"
+
+
+def test_saved_live_recordings():
+    codes = set()
+    for state in STATES:
+        prompt, _, _ = check_recording(GROK / "overlays" / state, state)
+        code = prompt.split()[-1]
+        assert code not in codes
+        codes.add(code)
+
+
+@pytest.mark.parametrize(
+    ("attempt", "state"),
+    [
+        ("hidden", "front"),
+        ("shell-first", "maximized"),
+        ("shell-second", "maximized"),
+        ("placement", "secondary"),
+    ],
+)
+def test_excluded_attempts_cannot_pass(attempt, state):
+    with pytest.raises(ValueError):
+        check_recording(GROK / "overlays" / "excluded" / attempt, state)
 
 
 def previous_window(state):
@@ -211,7 +235,7 @@ def test_no_input_to_another_window(monkeypatch, failure):
             log=None,
             process_id=lambda _: 22 if failure == "process" else 11,
         ),
-        "show_reply": SimpleNamespace(show_reply=None),
+        "show_reply": SimpleNamespace(show_reply=None, display_seconds=None),
         "window_state": SimpleNamespace(keyboard=keyboard, snapshot=None),
         "overlay": SimpleNamespace(render=None),
     }

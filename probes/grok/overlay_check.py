@@ -148,7 +148,7 @@ def read_log(path):
     return entries
 
 
-def verify(directory, state):
+def check_recording(directory, state):
     run = read_log(directory / "runs.log")
     witness = read_log(directory / "witness.log")
 
@@ -221,11 +221,6 @@ def verify(directory, state):
         "Wrong or offscreen overlay",
     )
     require(
-        hashlib.sha256(reference_image(reply["body"], window).tobytes()).hexdigest()
-        == shown["rgb_sha256"],
-        "Screenshot does not show the logged reply",
-    )
-    require(
         check_image(directory / "overlay.png", rect, shown["rgb_sha256"]) == digest,
         "Screenshot changed",
     )
@@ -255,6 +250,16 @@ def verify(directory, state):
             visible < when < closed and event.startswith(f"{action} hwnd={front} "),
             "Input missed the focused app or arrived outside the overlay interval",
         )
+    return prompt, window, shown
+
+
+def verify(directory, state):
+    prompt, window, shown = check_recording(directory, state)
+    pixels = reference_image(shown["body"], window).tobytes()
+    require(
+        hashlib.sha256(pixels).hexdigest() == shown["rgb_sha256"],
+        "Screenshot does not show the logged reply",
+    )
     return prompt
 
 
