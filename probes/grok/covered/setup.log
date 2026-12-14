@@ -1,0 +1,38 @@
+﻿526090 9568946 T3 Code (Beta).exe
+2026-12-14T04:15:17.495695-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:17.539123-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+['Grok Bot, Main Bot', 'samwise', 'Claudia', 'Renfield, Unread activity', 'Renfield (old)', 'Jarvis']
+2026-12-14T04:15:17.555953-03:00 hook installed global out-of-context hwnd=9568946 exe=T3 Code (Beta).exe
+2026-12-14T04:15:17.555953-03:00 action=Grok Bot, Main Bot
+2026-12-14T04:15:17.572399-03:00 DoDefaultAction error=(-2147220992, None, (None, None, None, 0, None))
+2026-12-14T04:15:17.873436-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:17.901543-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:19.002416-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:19.030392-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:19.030392-03:00 action=resize
+2026-12-14T04:15:19.332032-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:19.361021-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:20.462035-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:20.491059-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:20.491059-03:00 action=samwise
+2026-12-14T04:15:20.508048-03:00 DoDefaultAction error=(-2147220992, None, (None, None, None, 0, None))
+2026-12-14T04:15:20.808655-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:20.836560-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:21.937883-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:15:21.967197-03:00 renderer=2885912 visible=0 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:21.967197-03:00 action=restore
+2026-12-14T04:15:22.272941-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (411, 106, 2194, 1066) min=0 max=0
+2026-12-14T04:15:22.311113-03:00 renderer=2885912 visible=1 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:23.412179-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (411, 106, 2194, 1066) min=0 max=0
+2026-12-14T04:15:23.445989-03:00 renderer=2885912 visible=1 docOff=0 heading='Renfield' current=[('Renfield, Unread activity', 0)]
+2026-12-14T04:15:23.445989-03:00 action=Claudia
+2026-12-14T04:15:23.765413-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (411, 106, 2194, 1066) min=0 max=0
+2026-12-14T04:15:23.810456-03:00 renderer=2885912 visible=1 docOff=0 heading='Claudia' current=[('Claudia', 0)]
+2026-12-14T04:15:24.911040-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (411, 106, 2194, 1066) min=0 max=0
+2026-12-14T04:15:24.947468-03:00 renderer=2885912 visible=1 docOff=0 heading='Claudia' current=[('Claudia', 0)]
+2026-12-14T04:15:24.947468-03:00 action=Grok Bot, Main Bot
+2026-12-14T04:15:25.268770-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (411, 106, 2194, 1066) min=0 max=0
+2026-12-14T04:15:25.308103-03:00 renderer=2885912 visible=1 docOff=0 heading='Grok Bot' current=[('Grok Bot, Main Bot', 0)]
+2026-12-14T04:15:26.409593-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (411, 106, 2194, 1066) min=0 max=0
+2026-12-14T04:15:26.444647-03:00 renderer=2885912 visible=1 docOff=0 heading='Grok Bot' current=[('Grok Bot, Main Bot', 0)]
+2026-12-14T04:15:28.437945-03:00 hook stopped events=0 hwnd=9568946 exe=T3 Code (Beta).exe

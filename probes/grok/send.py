@@ -19,6 +19,13 @@ kernel = ct.WinDLL("kernel32", use_last_error=True)
 kernel.OpenProcess.restype = w.HANDLE
 user.GetForegroundWindow.restype = w.HWND
 user.SetWinEventHook.restype = w.HANDLE
+IAccessible: Any = comtypes.client.GetModule("oleacc.dll").IAccessible
+OBJID_CLIENT = -4
+ROLE_SYSTEM_DOCUMENT = 15
+ROLE_SYSTEM_TEXT = 42
+ROLE_SYSTEM_PUSHBUTTON = 43
+GA_ROOT = 2
+DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = ct.c_void_p(-4)
 EVENT_SYSTEM_FOREGROUND = 3
 UIA_E_ELEMENTNOTAVAILABLE = -2147220991
 WinEventProc = ct.WINFUNCTYPE(
@@ -32,9 +39,14 @@ def log(message):
     print(datetime.now().astimezone().isoformat(), message, flush=True)
 
 
-def process(hwnd):
+def process_id(hwnd):
     pid = w.DWORD()
     user.GetWindowThreadProcessId(w.HWND(hwnd), ct.byref(pid))
+    return pid.value
+
+
+def process(hwnd):
+    pid = process_id(hwnd)
     handle = kernel.OpenProcess(0x1000, False, pid)
     if not handle:
         return "unknown"
@@ -51,7 +63,9 @@ def process(hwnd):
 
 
 class Recorder:
-    def __init__(self):
+    def __init__(self, state):
+        self.state = state
+        self.document = None
         self.events = []
         self.window: tuple[int, int] | None = None
         self.callback = WinEventProc(self.record)
@@ -86,7 +100,7 @@ class Recorder:
         if self.events or user.GetForegroundWindow() != self.start:
             raise RuntimeError("Foreground changed")
         if self.window:
-            check_window(*self.window)
+            return check_window(*self.window, self.state, self.start)
 
     def finish(self):
         deadline = time.monotonic() + 2
@@ -111,9 +125,60 @@ def controls(root, kind):
     )
 
 
-def legacy(element):
+def msaa_document(renderer):
+    document = ct.POINTER(IAccessible)()
+    ct.oledll.oleacc.AccessibleObjectFromWindow(
+        w.HWND(renderer), OBJID_CLIENT, ct.byref(IAccessible._iid_), ct.byref(document)
+    )
+    return document
+
+
+class MinimizedControl:
+    def __init__(self, recorder, element):
+        self.control = wait_for(
+            recorder,
+            lambda: self.match(recorder.document, element),
+            f"MSAA control {element.CurrentName!r}",
+        )
+
+    @staticmethod
+    def match(document, element):
+        rect = element.CurrentBoundingRectangle
+        width, height = rect.right - rect.left, rect.bottom - rect.top
+        location = (rect.left, rect.top, width, height)
+        hit = document.accHitTest(rect.left + width // 2, rect.top + height // 2)
+        role = (
+            ROLE_SYSTEM_TEXT
+            if element.CurrentControlType == uia.UIA_EditControlTypeId
+            else ROLE_SYSTEM_PUSHBUTTON
+        )
+        while hit and hasattr(hit, "QueryInterface"):
+            control = hit.QueryInterface(IAccessible)
+            actual = control.accRole[0]
+            if actual == ROLE_SYSTEM_DOCUMENT:
+                break
+            if actual == role:
+                if (
+                    control.accName[0] == element.CurrentName
+                    and control.accLocation(0) == location
+                ):
+                    return control
+                break
+            hit = control.accParent
+        return None
+
+    def DoDefaultAction(self):
+        self.control.accDoDefaultAction(0)
+
+    def SetValue(self, message):
+        self.control.accValue[0] = message
+
+
+def legacy(element, recorder):
     if not element.CurrentIsEnabled or element.CurrentIsOffscreen:
         raise RuntimeError("Control unavailable")
+    if recorder.document is not None:
+        return MinimizedControl(recorder, element)
     return element.GetCurrentPattern(uia.UIA_LegacyIAccessiblePatternId).QueryInterface(
         uia.IUIAutomationLegacyIAccessiblePattern
     )
@@ -174,6 +239,8 @@ def wait_for(recorder, condition, description):
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         recorder.check()
+        if recorder.document is not None:
+            recorder.document.accHitTest(1, 1)
         try:
             result = condition()
             if result:
@@ -216,7 +283,7 @@ def select_start(root, recorder, name):
     (entry,) = [b for b in sidebar(root) if label(b) == name]
     log(f"setup DoDefaultAction {entry.CurrentName!r}")
     recorder.check()
-    legacy(entry).DoDefaultAction()
+    legacy(entry, recorder).DoDefaultAction()
     wait_for(recorder, lambda: selected(root, name), f"starting chat {name!r}")
     log(f"start={name!r} current=page heading={heading(root)!r}")
 
@@ -236,7 +303,7 @@ def send(root, recorder, message, start=None):
     )
     if start is not None and not selected(root, start):
         raise RuntimeError("Starting chat changed")
-    target = legacy(entry)
+    target = legacy(entry, recorder)
     log(f"DoDefaultAction {entry.CurrentName!r} selected_before={heading(root) == BOT}")
     recorder.check()
     target.DoDefaultAction()
@@ -244,7 +311,7 @@ def send(root, recorder, message, start=None):
     edit, draft = composer(root)
     if draft or sent(root, message):
         raise RuntimeError("Draft present or duplicate prompt")
-    editor = legacy(edit)
+    editor = legacy(edit, recorder)
     if composer(root)[1] or not selected(root, MAIN):
         raise RuntimeError("Conversation or draft changed")
     log(
@@ -258,7 +325,7 @@ def send(root, recorder, message, start=None):
         for b in controls(root, uia.UIA_ButtonControlTypeId)
         if b.CurrentName in ("Send", "Send message")
     ]
-    submit = legacy(button)
+    submit = legacy(button, recorder)
     if composer(root)[1] != message or not selected(root, MAIN):
         raise RuntimeError("Conversation or draft changed")
     log(f"readback=exact DoDefaultAction {button.CurrentName!r}")
@@ -283,11 +350,36 @@ def send(root, recorder, message, start=None):
         log(f"reply_after={message!r} heading={BOT!r} current=page idle=true")
 
 
-def check_window(hwnd, renderer):
+def bounds(hwnd):
+    rect = w.RECT()
+    if not user.GetWindowRect(hwnd, ct.byref(rect)):
+        raise ct.WinError(ct.get_last_error())
+    return rect.left, rect.top, rect.right, rect.bottom
+
+
+def check_window(hwnd, renderer, state, foreground):
+    if state == "minimized":
+        if not user.IsIconic(hwnd) or process_id(renderer) != process_id(hwnd):
+            raise RuntimeError("Need a minimized Grok Bot window")
+        return f"minimized=true IsIconic=1 renderer_visible={user.IsWindowVisible(renderer)}"
     if user.IsIconic(hwnd) or user.IsZoomed(hwnd) or not user.IsWindowVisible(hwnd):
         raise RuntimeError("Need a visible, restored Grok Bot window")
     if not user.IsChild(hwnd, renderer) or not user.IsWindowVisible(renderer):
-        raise RuntimeError("Grok renderer hidden. Leave an edge of the window exposed.")
+        raise RuntimeError("Grok renderer hidden. Check the window setup in README.md.")
+    if state == "covered":
+        outer = bounds(foreground)
+        inner = bounds(hwnd)
+        left, top, right, bottom = outer
+        x1, y1, x2, y2 = inner
+        if not (left <= x1 < x2 <= right and top <= y1 < y2 <= bottom):
+            raise RuntimeError("Grok Bot extends outside the foreground window")
+        for px in (x1, (x1 + x2) // 2, x2 - 1):
+            for py in (y1, (y1 + y2) // 2, y2 - 1):
+                hit = user.WindowFromPoint(w.POINT(px, py))
+                if user.GetAncestor(hit, GA_ROOT) != foreground:
+                    raise RuntimeError("Foreground window does not cover Grok Bot")
+        return f"covered=true foreground={outer} grok={inner} foreground_hits=9/9"
+    return "restored=true renderer_visible=true"
 
 
 def main():
@@ -297,10 +389,20 @@ def main():
     mode.add_argument(
         "--switch-and-send", action="store_true", help="send 20 real prompts"
     )
+    parser.add_argument(
+        "--window", choices=("restored", "covered", "minimized"), default="restored"
+    )
     args = parser.parse_args()
+    if args.window == "minimized":
+        if not args.switch_and_send:
+            parser.error("Minimized mode requires a verified switch from another chat")
+        if not user.SetThreadDpiAwarenessContext(
+            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+        ):
+            raise ct.WinError(ct.get_last_error())
     runs = 20 if args.switch_and_send else args.send
     root = None
-    recorder = Recorder()
+    recorder = Recorder(args.window)
     try:
         if not runs:
             for _ in range(1000):
@@ -327,8 +429,12 @@ def main():
         ).CurrentNativeWindowHandle
         recorder.window = (hwnd, renderer)
         recorder.check()
+        pattern = "IUIAutomationLegacyIAccessiblePattern"
+        if args.window == "minimized":
+            recorder.document = msaa_document(renderer)
+            pattern = "IAccessible.accDoDefaultAction/accValue refresh=accHitTest"
         log(
-            f"target={hwnd} renderer={renderer} pid={root.CurrentProcessId} pattern=IUIAutomationLegacyIAccessiblePattern"
+            f"target={hwnd} renderer={renderer} pid={root.CurrentProcessId} pattern={pattern}"
         )
         starts = []
         if args.switch_and_send:
@@ -340,9 +446,9 @@ def main():
         for run in range(1, runs + 1):
             if run > 1 and not starts:
                 time.sleep(3)
-            recorder.check()
+            state = recorder.check()
             log(
-                f"run={run}/{runs} hwnd={user.GetForegroundWindow()} events={len(recorder.events)} restored=true renderer_visible=true"
+                f"run={run}/{runs} hwnd={user.GetForegroundWindow()} events={len(recorder.events)} {state}"
             )
             start = starts[(run - 1) % len(starts)] if starts else None
             if start is not None:
