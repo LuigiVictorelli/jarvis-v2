@@ -1,5 +1,6 @@
+import itertools
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -46,7 +47,7 @@ def test_switch_deliveries(series):
     assert log.rstrip().endswith("PASS runs=20 events=0")
 
 
-@pytest.mark.parametrize("series", SERIES)
+@pytest.mark.parametrize("series", [*SERIES, "replies"])
 def test_continuous_foreground_coverage(series):
     proof = GROK / series
     sender = (proof / "runs.log").read_text(encoding="utf-8-sig").splitlines()
@@ -67,3 +68,109 @@ def test_continuous_foreground_coverage(series):
     assert "hook stopped events=0 " in witness[-1]
     outer, inner = times(witness), times(sender)
     assert outer[0] <= inner[0] < inner[-1] <= outer[-1]
+
+
+def timestamp(line):
+    return datetime.fromisoformat(line.split()[0])
+
+
+def test_minimized_replies():
+    proof = GROK / "replies"
+    sender = (proof / "runs.log").read_text(encoding="utf-8-sig")
+    runs = re.split(r"(?m)^(?=\S+ run=)", sender)[1:]
+    assert len(runs) == 10
+    prompts = set()
+    memos = set()
+    windows = []
+    for n, run in enumerate(runs, 1):
+        assert f"run={n}/10 " in run
+        assert "events=0 minimized=true IsIconic=1" in run.splitlines()[0]
+        assert f"complete={n} minimized=true IsIconic=1" in run
+        assert run.count("SetValue ") == run.count("readback=exact ") == 1
+        (prompt,) = re.findall(
+            r"heading='Grok Bot' current=page draft=empty prior_match=false SetValue '(jarvis test [0-9a-f]+, [^']+)'",
+            run,
+        )
+        assert prompt not in prompts
+        prompts.add(prompt)
+        assert run.count("reply=") == 1
+        assert run.index(
+            f"visible sand-message='You {prompt}' draft=empty"
+        ) < run.index("reply=")
+        if n % 2:
+            assert prompt.endswith(", reply ok")
+            assert "reply=text body='ok' group='Grok Bot ok'" in run
+            assert "voice memo" not in run
+            continue
+        assert prompt.endswith(", reply with a voice memo saying testing one two three")
+        (memo,) = re.findall(r"reply=voice group='Grok Bot voice memo' id=(.+)", run)
+        assert memo not in memos
+        memos.add(memo)
+        (play,) = re.findall(
+            r"(?m)^(\S+) DoDefaultAction 'Play voice memo' speed=1x", run
+        )
+        (end,) = re.findall(
+            r"(?m)^(\S+) player='Play voice memo' slider=absent minimized=true IsIconic=1",
+            run,
+        )
+        samples = re.findall(
+            r"(?m)^(\S+) player='Pause voice memo' position_ms=(\d+) duration_ms=(\d+)",
+            run,
+        )
+        (duration,) = {int(length) for _, _, length in samples}
+        positions = [int(position) for _, position, _ in samples]
+        assert positions == sorted(set(positions))
+        assert max(b - a for a, b in itertools.pairwise(positions)) <= 250
+        assert positions[0] == 0 and 0 <= duration - positions[-1] <= 250
+        start, finish = timestamp(samples[0][0]), timestamp(end)
+        assert timestamp(play) < start < timestamp(samples[-1][0]) < finish
+        assert duration <= (finish - start).total_seconds() * 1000 < duration + 250
+        windows.append((start, finish))
+    assert sender.rstrip().endswith("PASS runs=10 text=5 voice=5 events=0")
+    check_audio(proof, sender, windows)
+
+
+def check_audio(proof, sender, windows):
+    lines = (proof / "audio.log").read_text(encoding="utf-8").splitlines()
+    (app,) = re.findall(r"target=\d+ renderer=\d+ pid=(\d+)", sender)
+    assert f"ready app={app} exe='Grok Bot.exe' default=render/multimedia" in lines[0]
+    (child,) = re.findall(
+        rf"child pid=(\d+) parent={app} exe='Grok Bot.exe'", "\n".join(lines)
+    )
+    assert timestamp(lines[0]) < timestamp(sender.splitlines()[2])
+    assert timestamp(lines[-1]) > windows[-1][1] + timedelta(seconds=1)
+    assert "stopped samples=" in lines[-1]
+    summary = dict(pair.split("=") for pair in lines[-1].split()[2:])
+    assert float(summary["max_gap_ms"]) < 100
+    active = []
+    signal = []
+    numbers = []
+    for line in lines:
+        if " sample " not in line:
+            continue
+        fields = dict(pair.split("=") for pair in line.split()[2:])
+        numbers.append(int(fields["n"]))
+        peak = float(fields["session"])
+        if peak == 0:
+            continue
+        assert fields["pid"] == child
+        assert fields["mute"] == fields["master_mute"] == "0"
+        assert float(fields["volume"]) > 0 and float(fields["master"]) > 0
+        assert float(fields["endpoint"]) > 0
+        active.append(timestamp(line))
+        if peak >= 0.01:
+            signal.append(timestamp(line))
+    assert numbers == sorted(set(numbers))
+    assert numbers[0] == 1 and numbers[-1] == int(summary["samples"])
+    assert len(active) == int(summary["active"])
+    for start, finish in windows:
+        boundary = finish + timedelta(milliseconds=200)
+        burst = [t for t in active if start <= t <= boundary]
+        assert burst and burst[0] < start + timedelta(milliseconds=200)
+        assert burst[-1] > finish - timedelta(milliseconds=200)
+        assert sum(start <= t <= finish for t in signal) >= len(burst) / 2
+        assert max(b - a for a, b in itertools.pairwise(burst)) < timedelta(
+            milliseconds=100
+        )
+        active = [t for t in active if not start <= t <= boundary]
+    assert not active

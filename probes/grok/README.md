@@ -1,5 +1,46 @@
 # Sending to Grok Bot in the background
 
+## Minimized replies and playback
+
+On December 14, 2026, Grok Bot 1.11.2.0 returned five text replies and five voice memos in one [ten-prompt run](replies/runs.log). Each text body was exactly `ok`. Each memo played once in Grok Bot at 1x. Discord stayed in front. The sender and [independent recorder](replies/witness.log) both recorded zero `EVENT_SYSTEM_FOREGROUND` events. A separate pilot memo preceded the series.
+
+The [probe](replies.py) checks `IsIconic` before actions and while polling. It refreshes the hidden renderer with MSAA hit tests. It waits for the pinned chat to go idle and matches the final two transcript rows to the exact new prompt and Grok Bot. The requested format does not select the reply type.
+
+- A text reply has a `sand-message` group. The probe reads the body with UI Automation TextPattern and checks the entire group name against the author and body. This covers plain text with one body node. It rejects ambiguous layouts.
+- A memo has a separate `Grok Bot voice memo` group. The probe rechecks its identity and calls the scoped Play button's MSAA default action once. Only reads can retry. One slider read expired in run 6. The next read saw Play again with the slider gone.
+
+The slider started at zero each time. Each last reading fell within 133 ms of the loaded duration. The player then returned to Play. The [offline checks](../../tests/test_grok_proof.py) allow 250 ms for slider updates and require at least the full duration between the first Pause reading and the return to Play.
+
+| Prompt ID | Duration, ms | Last position, ms | Positive Grok samples |
+| --- | ---: | ---: | ---: |
+| `97fac52f3f` | 2280 | 2201 | 119 |
+| `0b6ea0d4d8` | 1968 | 1835 | 103 |
+| `c5b1d11661` | 1968 | 1857 | 103 |
+| `12cf1705d2` | 2280 | 2177 | 118 |
+| `ad070a51a5` | 2280 | 2184 | 118 |
+
+The [Core Audio recorder](audio_meter.py) sampled the default multimedia render endpoint, `Speakers (Realtek(R) Audio)`. The [audio log](replies/audio.log) ties the session to Grok Bot.exe PID 22056, a child of the window's PID 26920. Other applications also produced sound. The recorder checked both the Grok session and the endpoint for signal, volume and mute state. It saved peaks only, without recording audio.
+
+All 561 positive Grok samples fell in five continuous bursts. Each began within 200 ms of the first Pause reading and ended within 200 ms of Play returning. The recorder logged every positive sample and periodic silence across 3,674 polls. The longest polling gap was 55.9 ms. This establishes output at the Windows mixer. Physical headset output and spoken content were outside the test.
+
+The verifier counts even faint tails when checking for replays. To reject near-silence, it also requires at least half of each burst's samples to reach 1% of full scale during playback. The five Grok session peaks ranged from 40% to 51%. The recorder recognizes the app and its direct children with the same executable name.
+
+### Repeat the reply test
+
+Run `check.cmd` to verify the committed logs offline. For ten new live prompts, minimize the signed-in Grok Bot window with its draft empty. Keep another application in front and leave the PC untouched. Run this from the repository root with a fresh output path.
+
+```powershell
+$out = Join-Path $env:TEMP ("grok-replies-" + [guid]::NewGuid())
+powershell.exe -NoProfile -File probes/grok/observe.ps1 -ReplyDirectory $out |
+    Set-Content -LiteralPath "$out-witness.log" -Encoding UTF8
+if ($LASTEXITCODE) { throw "Probe failed. Check $out and $out-witness.log" }
+Move-Item -LiteralPath "$out-witness.log" -Destination "$out/witness.log"
+```
+
+The run writes `runs.log`, `audio.log` and `witness.log`. Each invocation uses new prompt IDs. It never resumes or replays a previous memo.
+
+## Background sends
+
 On December 14, 2026, Grok Bot 1.11.2.0 received 40 distinct prompts on Windows. T3 Code stayed in front for both series. Each global foreground hook recorded zero transitions, including the switches into the starting chats and the two seconds after the last reply.
 
 | Window state | Exact deliveries and replies | Sender events | Independent events | Chat after the run |
