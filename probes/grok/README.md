@@ -1,5 +1,37 @@
 # Sending to Grok Bot and reading replies
 
+## Show a reply in Jarvis
+
+Select the pinned **Grok Bot** chat and leave its latest text reply at the end of the conversation. Run the following command from the repository root.
+
+```powershell
+uv run --locked python probes/grok/show_reply.py
+```
+
+The command reads the latest user and bot pair twice after the bot goes idle. It sends nothing. It displays the reply on Grok Bot's monitor for at least eight seconds. It rejects voice memos, inconsistent reads, and text that cannot fit on screen.
+
+### Record one live overlay check
+
+**This sends one real prompt to Grok Bot and uses the mouse and keyboard in the background cases.** Wait until the PC is free. Start with an empty Grok Bot draft. Use a separate, fresh directory for each attempt.
+
+Arrange Grok Bot before recording. The recorder never adjusts its window. For `front`, Grok Bot must already be restored and focused. For `partial`, place the restored window across the middle of the primary display. For `covered`, fit it inside the primary work area. Use the primary display for `maximized` and `minimized`. For `secondary`, fit the restored window entirely inside the secondary work area.
+
+```powershell
+$out = Join-Path $env:TEMP ("jarvis-overlay-" + [guid]::NewGuid())
+$state = 'covered'
+powershell.exe -NoProfile -File probes/grok/observe-overlay.ps1 -State $state -Directory "$out/$state"
+```
+
+The test app takes focus during setup for each background case. It covers the right half of the primary work area for `partial` and the full work area for the other background cases. Both recorders start after setup. The probe checks the actual state before it sends a prompt. It clicks through the center of the overlay and presses F23 and F24 only with the test app focused. That app logs the mouse and key events it receives. The `front` recording skips input because Grok Bot must retain focus.
+
+Each attempt writes `runs.log` and `witness.log`. The probe saves `overlay.png` only when the visible crop matches the full rendered reply pixel for pixel. Check the visible text against the reply in the log. Keep failed attempts separate. To check a complete set of six recordings offline, run the following command with the parent directory.
+
+```powershell
+uv run --locked python probes/grok/overlay_check.py $out
+```
+
+The older evidence below covers delivery and playback only. It predates the overlay.
+
 ## One delivery path across six window states
 
 On December 14, 2026, the same [reply probe](replies.py) completed four exchanges in each state. In every series it read two exact `ok` replies and played two new voice memos once each at 1x. Both global hooks recorded zero `EVENT_SYSTEM_FOREGROUND` events in all six passing series. All 24 before and after pairs matched.
