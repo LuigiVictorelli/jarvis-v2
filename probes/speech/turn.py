@@ -21,7 +21,6 @@ ADDRESS = [
     )
     for bot, spoken in SPOKEN.items()
 ]
-FILLER = re.compile(rf"(?:\bu+(?:m+|h+){PAUSE}*)+$", re.IGNORECASE)
 CANCEL = re.compile(rf"\bnever[\s,-]*mind{PAUSE}*$", re.IGNORECASE)
 
 
@@ -32,44 +31,14 @@ class Decision:
     prompt: str | None = None
 
 
-class Turn:
-    def __init__(self) -> None:
-        self._held: tuple[str, list[str]] | None = None
-
-    @property
-    def context(self) -> str:
-        if not self._held:
-            return ""
-        bot, parts = self._held
-        return f"{bot}, {' '.join(parts)}," if parts else f"{bot},"
-
-    def accept(self, transcript: str) -> Decision | None:
-        if self._held:
-            if not re.search(r"\w", transcript):
-                return None
-            bot, parts = self._held
-            said = transcript
-        else:
-            for pattern, bot in ADDRESS:
-                if match := pattern.match(transcript):
-                    break
-            else:
-                return Decision("ignore")
-            parts = []
-            said = transcript[match.end() :]
-
-        filler = FILLER.search(said)
-        if filler:
-            said = said[: filler.start()].rstrip(" ,")
-        if CANCEL.search(said):
-            self._held = None
-            return Decision("cancel")
-        if said := said.strip():
-            parts.append(said)
-        if filler:
-            self._held = bot, parts
-            return None
-        self._held = None
-        if not parts:
+def decide(transcript: str) -> Decision:
+    for pattern, bot in ADDRESS:
+        if not (match := pattern.match(transcript)):
+            continue
+        prompt = transcript[match.end() :].strip()
+        if not prompt:
             return Decision("ignore")
-        return Decision("route", bot, " ".join(parts))
+        if CANCEL.search(prompt):
+            return Decision("cancel")
+        return Decision("route", bot, prompt)
+    return Decision("ignore")

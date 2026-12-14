@@ -7,7 +7,7 @@ from time import perf_counter
 
 import numpy as np
 
-HINT = "Grok Bot, Samwise, Claudia, Renfield, Renfield old, Jarvis. Um, um, um."
+HINT = "Grok Bot, Samwise, Claudia, Renfield, Renfield old, Jarvis."
 
 
 def recognize(pipe: Connection) -> None:
@@ -19,15 +19,14 @@ def recognize(pipe: Connection) -> None:
         "medium.en", device="cuda", compute_type="int8_float32", local_files_only=True
     )
     pipe.send((model.model.device, model.model.compute_type))
-    while (request := pipe.recv()) is not None:
-        audio, context = request
+    while (audio := pipe.recv()) is not None:
         start = perf_counter()
         segments, _ = model.transcribe(
             audio,
             language="en",
             beam_size=5,
             temperature=0.0,
-            initial_prompt=f"{HINT} {context}".strip(),
+            initial_prompt=HINT,
         )
         text = "".join(segment.text for segment in segments).strip()
         pipe.send((text, (perf_counter() - start) * 1000))
@@ -58,10 +57,10 @@ class Recognizer:
             raise TimeoutError("Whisper worker timed out")
         return self.pipe.recv()
 
-    def transcribe(self, audio: np.ndarray, context: str = "") -> tuple[str, float]:
+    def transcribe(self, audio: np.ndarray) -> tuple[str, float]:
         for attempt in range(2):
             try:
-                self.pipe.send((audio, context))
+                self.pipe.send(audio)
                 return self._receive()
             except (EOFError, OSError):
                 self.close()

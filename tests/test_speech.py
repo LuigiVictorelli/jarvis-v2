@@ -7,7 +7,7 @@ import pytest
 from probes.speech.__main__ import compare, microphone, trial
 from probes.speech.audio import BLOCK, RATE, WAIT, Listener, load, save
 from probes.speech.recognizer import Recognizer
-from probes.speech.turn import Decision, Turn
+from probes.speech.turn import Decision
 
 
 def test_silence_resets_on_speech_and_emits_once():
@@ -37,8 +37,7 @@ def test_recording_round_trip(tmp_path):
 
 def echo(pipe):
     pipe.send(("cuda", "int8_float32"))
-    while (request := pipe.recv()) is not None:
-        audio, _ = request
+    while (audio := pipe.recv()) is not None:
         pipe.send((str(len(audio)), 1.0))
 
 
@@ -64,6 +63,13 @@ def test_repeated_crash_fails_instead_of_ignoring_speech():
         assert not worker.worker.is_alive()
 
 
+def test_missed_utterance_fails_even_when_ignore_is_expected():
+    score = compare({"kind": "ignore"}, None)
+    assert score["actual"] is None
+    assert not score["words_match"]
+    assert not score["pass"]
+
+
 def test_mic_buffers_are_copied_and_only_a_completed_turn_routes(monkeypatch):
     class Stream:
         def __init__(self, *, callback, **settings):
@@ -84,9 +90,9 @@ def test_mic_buffers_are_copied_and_only_a_completed_turn_routes(monkeypatch):
     times = iter([i * BLOCK / RATE for i in range(95)] + [3.408])
     monkeypatch.setattr("probes.speech.__main__.perf_counter", lambda: next(times))
     captured = []
-    worker = SimpleNamespace(transcribe=lambda audio, context: ("Jarvis, Hi!", 1))
+    worker = SimpleNamespace(transcribe=lambda audio: ("Jarvis, Hi!", 1))
     with closing(microphone(captured)) as blocks:
-        row, decision = trial(blocks, Listener(np.any), worker, Turn())
+        row, decision = trial(blocks, Listener(np.any), worker)
     assert len(captured) == 95
     assert row["quiet_ms"] == 3008
     assert row["latency_ms"] == 408
