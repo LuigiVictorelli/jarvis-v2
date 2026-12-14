@@ -7,6 +7,7 @@ using System.Windows.Forms;
 
 public sealed class Foreground : IDisposable {
     const uint EVENT_SYSTEM_FOREGROUND = 3;
+    const uint EVENT_OBJECT_FOCUS = 0x8005;
     delegate void Callback(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint tick);
     [DllImport("user32.dll", SetLastError=true)]
     static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr dll, Callback cb, uint pid, uint tid, uint flags);
@@ -20,7 +21,10 @@ public sealed class Foreground : IDisposable {
     volatile bool stopping;
     Exception failure;
     int count;
+    readonly bool trackFocus;
+    int focusCount;
     public int Count { get { return Volatile.Read(ref count); } }
+    public int FocusCount { get { return Volatile.Read(ref focusCount); } }
 
     public static string Describe(IntPtr hwnd) {
         int pid;
@@ -35,7 +39,10 @@ public sealed class Foreground : IDisposable {
         Console.WriteLine("{0:O} tick={1} {2}", DateTimeOffset.Now, unchecked((uint)Environment.TickCount), message);
     }
 
-    public Foreground() {
+    public Foreground() : this(false) {}
+
+    public Foreground(bool trackFocus) {
+        this.trackFocus = trackFocus;
         callback = OnEvent;
         thread = new Thread(Record) { IsBackground = true };
         thread.Start();
@@ -44,6 +51,11 @@ public sealed class Foreground : IDisposable {
     }
 
     void OnEvent(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint tid, uint tick) {
+        if (ev == EVENT_OBJECT_FOCUS) {
+            Interlocked.Increment(ref focusCount);
+            Log("EVENT_OBJECT_FOCUS eventTick=" + tick + " " + Describe(hwnd) + " object=" + obj + " child=" + child);
+            return;
+        }
         Interlocked.Increment(ref count);
         Log("EVENT_SYSTEM_FOREGROUND eventTick=" + tick + " " + Describe(hwnd));
     }
@@ -55,15 +67,26 @@ public sealed class Foreground : IDisposable {
             ready.Set();
             return;
         }
-        Log("hook installed global out-of-context " + Describe(GetForegroundWindow()));
+        var focus = IntPtr.Zero;
+        if (trackFocus) {
+            focus = SetWinEventHook(EVENT_OBJECT_FOCUS, EVENT_OBJECT_FOCUS, IntPtr.Zero, callback, 0, 0, 0);
+            if (focus == IntPtr.Zero) {
+                failure = new Win32Exception();
+                UnhookWinEvent(hook);
+                ready.Set();
+                return;
+            }
+        }
+        Log("hook installed global out-of-context " + Describe(GetForegroundWindow()) + (trackFocus ? " focus=armed" : ""));
         ready.Set();
         while (!stopping) {
             Application.DoEvents();
             Thread.Sleep(5);
         }
         Application.DoEvents();
+        if (trackFocus && !UnhookWinEvent(focus)) failure = new Win32Exception();
         if (!UnhookWinEvent(hook)) failure = new Exception("UnhookWinEvent failed");
-        Log("hook stopped events=" + Count + " " + Describe(GetForegroundWindow()));
+        Log("hook stopped events=" + Count + " " + Describe(GetForegroundWindow()) + (trackFocus ? " focus=" + FocusCount : ""));
     }
 
     public void Dispose() {

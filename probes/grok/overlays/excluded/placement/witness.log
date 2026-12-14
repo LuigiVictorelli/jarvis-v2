@@ -1,0 +1,2 @@
+2026-12-14T19:28:41.3319777-03:00 tick=305832312 hook installed global out-of-context hwnd=1182670 pid=29668 exe=powershell focus=armed
+2026-12-14T19:28:44.2142404-03:00 tick=305835203 hook stopped events=0 hwnd=1182670 pid=29668 exe=powershell focus=0

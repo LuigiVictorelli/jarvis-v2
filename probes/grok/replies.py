@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -22,6 +23,54 @@ class TextReply(NamedTuple):
     group: str
 
 
+def _text(element):
+    pattern = element.GetCurrentPattern(uia.UIA_TextPatternId)
+    if not pattern:
+        return None
+    document = pattern.QueryInterface(uia.IUIAutomationTextPattern).DocumentRange
+    return document.GetText(-1)
+
+
+def _join_fields(source, fields):
+    offset = 0
+    parts = []
+    for field in fields:
+        text = _text(field)
+        if not text:
+            return None
+        if not text.isspace():
+            words = r"\s+".join(map(re.escape, text.split()))
+            match = re.compile(r"(\s*)" + words).match(source, offset)
+            if not match:
+                return None
+            if parts and not parts[-1][-1].isspace() and not text[0].isspace():
+                parts.append(match[1])
+            offset = match.end()
+        parts.append(text)
+
+    return "".join(parts)
+
+
+def _body(group, fields, expected):
+    document = _text(group) if len(fields) > 1 else None
+    if document is not None and document.split() != expected.split():
+        document = re.sub(rf"^{re.escape(BOT)}(?:\r\n|\s)", "", document, count=1)
+        if document.split() != expected.split():
+            return None
+    body = (
+        _text(fields[0])
+        if len(fields) == 1
+        else _join_fields(document or expected, fields)
+    )
+    if not body or body.split() != expected.split():
+        return None
+    if document is not None and len(document.splitlines()) >= len(body.splitlines()):
+        body = document
+    if len(expected.splitlines()) > len(body.splitlines()):
+        return expected
+    return body
+
+
 def reply(root, prompt):
     if not send.selected(root, MAIN):
         raise RuntimeError("Conversation changed during reply")
@@ -42,7 +91,8 @@ def reply(root, prompt):
     if not (
         author.startswith("You ")
         and len(sent) == 1
-        and sent[0].CurrentName == "You " + prompt
+        and sent[0].CurrentName.startswith("You ")
+        and (prompt is None or sent[0].CurrentName == "You " + prompt)
         and speaker.startswith(BOT + " ")
         and len(received) == 1
         and not received[0].CurrentIsOffscreen
@@ -52,19 +102,31 @@ def reply(root, prompt):
     name = group.CurrentName
     if "sand-message" in group.CurrentClassName.split():
         fields = controls(group, uia.UIA_TextControlTypeId)
-        if len(fields) != 2 or fields[0].CurrentName != BOT:
+        if (
+            len(fields) < 2
+            or fields[0].CurrentName != BOT
+            or not name.startswith(BOT + " ")
+        ):
             return None
-        body = (
-            fields[1]
-            .GetCurrentPattern(uia.UIA_TextPatternId)
-            .QueryInterface(uia.IUIAutomationTextPattern)
-            .DocumentRange.GetText(-1)
-        )
-        if body and name == BOT + " " + body:
+        body = _body(group, fields[1:], name.removeprefix(BOT + " "))
+        if body and body.strip() and group.CurrentName == name:
             return TextReply(body, name)
     elif name == BOT + " voice memo":
         return group
     return None
+
+
+def stable_text(root, recorder, prompt):
+    def read():
+        return reply(root, prompt)
+
+    result = wait_for(recorder, read, "Grok Bot text reply")
+    if not isinstance(result, TextReply):
+        raise TypeError("Expected a text reply, received a voice memo")
+    time.sleep(0.4)
+    if wait_for(recorder, read, "stable reply") != result:
+        raise RuntimeError("Reply changed after idle")
+    return result
 
 
 def play(root, recorder, group, prompt):

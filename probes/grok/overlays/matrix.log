@@ -1,0 +1,6 @@
+PASS front foreground=0 focus=0
+PASS partial foreground=0 focus=0
+PASS covered foreground=0 focus=0
+PASS maximized foreground=0 focus=0
+PASS minimized foreground=0 focus=0
+PASS secondary foreground=0 focus=0
