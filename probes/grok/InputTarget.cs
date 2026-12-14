@@ -9,6 +9,8 @@ using System.Windows.Forms;
 public sealed class InputTarget : IDisposable {
     [DllImport("user32.dll", SetLastError=true)]
     static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
 
     readonly ManualResetEvent ready = new ManualResetEvent(false);
     readonly Thread thread;
@@ -43,6 +45,7 @@ public sealed class InputTarget : IDisposable {
                 form.Shown += (s, e) => {
                     Handle = form.Handle;
                     form.Activate();
+                    if (Foreground.GetForegroundWindow() != Handle) FocusTestWindow();
                     ready.Set();
                 };
                 form.MouseDown += (s, e) => Mouse("down", e);
@@ -54,6 +57,20 @@ public sealed class InputTarget : IDisposable {
         } catch (Exception error) {
             failure = error;
             ready.Set();
+        }
+    }
+
+    void FocusTestWindow() {
+        var original = Cursor.Position;
+        var point = form.PointToScreen(new Point(80, 80));
+        form.TopMost = true;
+        try {
+            Cursor.Position = point;
+            if (Cursor.Position == point && WindowFromPoint(point) == Handle)
+                mouse_event(0x02 | 0x04, 0, 0, 0, UIntPtr.Zero);
+        } finally {
+            Cursor.Position = original;
+            form.TopMost = false;
         }
     }
 

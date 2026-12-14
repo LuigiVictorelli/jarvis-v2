@@ -108,7 +108,11 @@ def render(body: str, work: Work, dpi: int):
 def overlay(body: str, work: Work, dpi: int) -> Iterator[int]:
     """Yield a click-through HWND while the caller pumps messages on this thread."""
     style = (
-        c.WS_EX_LAYERED | c.WS_EX_TRANSPARENT | c.WS_EX_NOACTIVATE | c.WS_EX_TOOLWINDOW
+        c.WS_EX_LAYERED
+        | c.WS_EX_TRANSPARENT
+        | c.WS_EX_NOACTIVATE
+        | c.WS_EX_TOOLWINDOW
+        | c.WS_EX_TOPMOST
     )
     with ExitStack() as lifetime:
         with render(body, work, dpi) as (dc, position, size):
