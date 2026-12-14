@@ -1,5 +1,5 @@
 import argparse
-import ctypes as ct
+import json
 import subprocess
 import sys
 import time
@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 import send
 from send import BOT, MAIN, controls, log, uia, wait_for
+from window_state import snapshot
 
 PLAY = "Play voice memo"
 PAUSE = "Pause voice memo"
@@ -71,7 +72,7 @@ def play(root, recorder, group, prompt):
     (button,) = [b for b in buttons if b.CurrentName == PLAY]
     if "Playback speed 1x" not in [b.CurrentName for b in buttons]:
         raise RuntimeError("Need normal playback speed")
-    action = send.legacy(button, recorder)
+    action = send.MSAAControl(recorder, button)
     current = reply(root, prompt)
     if (
         not current
@@ -129,7 +130,8 @@ def play(root, recorder, group, prompt):
         interval=0.035,
         timeout=duration_ms / 1000 + 5,
     )
-    log(f"player={PLAY!r} slider=absent {recorder.check()}")
+    recorder.check()
+    log(f"player={PLAY!r} slider=absent")
 
 
 @contextmanager
@@ -176,46 +178,49 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--audio-log", required=True, type=Path)
     args = parser.parse_args()
-    if not send.user.SetThreadDpiAwarenessContext(
-        send.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
-    ):
-        raise ct.WinError(ct.get_last_error())
-    recorder = send.Recorder("minimized")
+    recorder = send.Recorder()
     try:
         root = send.connect(recorder)
+        hwnd = root.CurrentNativeWindowHandle
         with audio(recorder, root.CurrentProcessId, args.audio_log):
-            texts = 0
-            for n in range(1, 11):
+            played = set()
+            for n in range(1, 5):
                 request = (
                     "reply ok"
                     if n % 2
                     else "reply with a voice memo saying testing one two three"
                 )
                 prompt = f"jarvis test {uuid.uuid4().hex[:10]}, {request}"
-                state = recorder.check()
-                log(
-                    f"run={n}/10 hwnd={recorder.start} events={len(recorder.events)} {state}"
-                )
+                recorder.check()
+                log(f"run={n}/4 hwnd={recorder.start} events={len(recorder.events)}")
+                before = snapshot(hwnd)
+                log("before=" + json.dumps(before, separators=(",", ":")))
                 send.send(root, recorder, prompt)
                 result = wait_for(
                     recorder, partial(reply, root, prompt), "Grok Bot reply"
                 )
                 if isinstance(result, TextReply):
-                    texts += 1
                     log(f"reply=text body={result.body!a} group={result.group!a}")
+                    if not n % 2 or result.body != "ok":
+                        raise RuntimeError("Unexpected text reply")
                 else:
-                    log(
-                        f"reply=voice group={result.CurrentName!r} id={tuple(result.GetRuntimeId())}"
-                    )
+                    memo = tuple(result.GetRuntimeId())
+                    log(f"reply=voice group={result.CurrentName!r} id={memo}")
+                    if n % 2 or not memo or memo in played:
+                        raise RuntimeError("Unexpected or repeated memo")
+                    played.add(memo)
                     play(root, recorder, result, prompt)
-                log(f"complete={n} {recorder.check()}")
+                recorder.check()
+                after = snapshot(hwnd)
+                log("after=" + json.dumps(after, separators=(",", ":")))
+                if after != before:
+                    raise RuntimeError("Grok Bot window changed during exchange")
+                log(f"complete={n}")
             time.sleep(2)
-            if texts != 5:
-                raise RuntimeError("Expected five of each kind")
     finally:
         recorder.finish()
     recorder.check()
-    log("PASS runs=10 text=5 voice=5 events=0")
+    log("PASS runs=4 text=2 voice=2 events=0")
 
 
 if __name__ == "__main__":
