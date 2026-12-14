@@ -1,0 +1,12 @@
+[
+  {"say": "Grok Bot, tell me a story.", "bot": "Grok Bot", "prompt": "tell me a story."},
+  {"say": "Samwise, what time is it?", "bot": "samwise", "prompt": "what time is it?"},
+  {"say": "Claudia, open the window.", "bot": "Claudia", "prompt": "open the window."},
+  {"say": "Renfield, close the door.", "bot": "Renfield", "prompt": "close the door."},
+  {"say": "Renfield old, turn on the lights.", "bot": "Renfield (old)", "prompt": "turn on the lights."},
+  {"say": "Jarvis, what is the weather today?", "bot": "Jarvis", "prompt": "what is the weather today?"},
+  {"say": "Jarvis, set a timer. Never mind.", "kind": "cancel"},
+  {"say": "I spoke to Claudia yesterday.", "kind": "ignore"},
+  {"say": "Jarvis, remind me to, ummm.", "kind": "hold"},
+  {"say": "Buy some milk.", "bot": "Jarvis", "prompt": "remind me to buy some milk."}
+]
