@@ -1,0 +1,31 @@
+﻿526090 9568946 T3 Code (Beta).exe
+2026-12-14T04:20:22.316820-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:20:22.367221-03:00 renderer=2885912 visible=0 docOff=0 heading='samwise' current=[('samwise', 0)]
+['Grok Bot, Main Bot, Unread activity', 'samwise', 'Claudia', 'Renfield', 'Renfield (old)', 'Jarvis']
+2026-12-14T04:20:22.391381-03:00 hook installed global out-of-context hwnd=9568946 exe=T3 Code (Beta).exe
+2026-12-14T04:20:22.391381-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:20:22.426503-03:00 renderer=2885912 visible=0 docOff=0 heading='samwise' current=[('samwise', 0)]
+2026-12-14T04:20:22.439907-03:00 fresh AccessibleObjectFromWindow pane='samwise'
+2026-12-14T04:20:22.459085-03:00 legacy UIA selection only
+2026-12-14T04:20:22.479346-03:00 button='Claudia' enabled=1 offscreen=0 state=100000 child=0 renderer_style=46300000
+2026-12-14T04:20:22.480389-03:00 DoDefaultAction error=-2147220992
+2026-12-14T04:20:23.231268-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:20:23.266818-03:00 renderer=2885912 visible=0 docOff=0 heading='samwise' current=[('samwise', 0)]
+2026-12-14T04:20:23.277392-03:00 fresh AccessibleObjectFromWindow pane='samwise'
+2026-12-14T04:20:23.300106-03:00 depth=0 role=15 count=2
+2026-12-14T04:20:23.302337-03:00 depth=1 role=20 count=0
+2026-12-14T04:20:23.306034-03:00 depth=1 role=20 count=6
+2026-12-14T04:20:23.307050-03:00 depth=2 role=20 count=7
+2026-12-14T04:20:23.310468-03:00 depth=3 role=43 count=0
+2026-12-14T04:20:23.312694-03:00 depth=3 role=43 count=0
+2026-12-14T04:20:23.314707-03:00 depth=3 role=20 count=1
+2026-12-14T04:20:23.388460-03:00 IAccessible.accDoDefaultAction name='Claudia' role=43
+2026-12-14T04:20:25.391400-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:20:25.438920-03:00 renderer=2885912 visible=0 docOff=0 heading='samwise' current=[('samwise', 0)]
+2026-12-14T04:20:25.449645-03:00 fresh AccessibleObjectFromWindow pane='samwise'
+2026-12-14T04:20:25.468552-03:00 action=hit
+2026-12-14T04:20:25.468552-03:00 accLocation=(15, 390, 319, 68)
+2026-12-14T04:20:26.170042-03:00 front=9568946 T3 Code (Beta).exe (-9, -9, 2569, 1389) style=200100 grok=526090 (-32000, -32000, -31840, -31972) min=1 max=0
+2026-12-14T04:20:26.207145-03:00 renderer=2885912 visible=0 docOff=0 heading='Claudia' current=[('Claudia', 0)]
+2026-12-14T04:20:26.217225-03:00 fresh AccessibleObjectFromWindow pane='Claudia'
+2026-12-14T04:20:28.253150-03:00 hook stopped events=0 hwnd=9568946 exe=T3 Code (Beta).exe
