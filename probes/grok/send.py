@@ -240,7 +240,8 @@ def wait_for(recorder, condition, description, *, interval=0.1, timeout=20.0):
     while time.monotonic() < deadline:
         recorder.check()
         try:
-            recorder.document.accHitTest(1, 1)
+            left, top, width, height = recorder.document.accLocation(0)
+            recorder.document.accHitTest(left + width // 2, top + height // 2)
             result = condition()
             if result:
                 return result
