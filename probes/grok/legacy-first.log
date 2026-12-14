@@ -1,0 +1,11 @@
+2026-12-14T03:26:40.8503881-03:00 tick=248111828 hook installed global out-of-context hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:26:40.9358876-03:00 tick=248111921 action=send mode=legacy target=526090 version=1.11.2.0 selected=True
+2026-12-14T03:26:40.9776460-03:00 tick=248111953 Invoke Grok Bot, Main Bot enabled=True
+LegacyIAccessiblePattern.DoDefaultAction Grok Bot, Main Bot
+heading=Grok Bot
+LegacyIAccessiblePattern.SetValue jarvis test ba9db, reply ok
+readback True length 27
+DoDefaultAction Send message
+matched You row jarvis test ba9db, reply ok offscreen 0 exact False
+2026-12-14T03:26:45.8995583-03:00 tick=248116875 after Invoke selected=True
+2026-12-14T03:26:47.1237612-03:00 tick=248118109 hook stopped events=0 hwnd=198064 pid=7388 exe=firefox

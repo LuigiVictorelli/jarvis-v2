@@ -1,0 +1,77 @@
+2026-12-14T03:21:37.5972273-03:00 tick=247808578 hook installed global out-of-context hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:21:37.6651205-03:00 tick=247808640 action=select mode=disabled target=526090 version=1.11.2.0 selected=False
+2026-12-14T03:21:37.7370653-03:00 tick=247808718 Invoke Grok Bot, Main Bot enabled=True
+2026-12-14T03:21:37.7661269-03:00 tick=247808750 EVENT_SYSTEM_FOREGROUND eventTick=247808718 hwnd=2885912 pid=26920 exe=Grok Bot
+2026-12-14T03:21:37.7745430-03:00 tick=247808750 EVENT_SYSTEM_FOREGROUND eventTick=247808734 hwnd=526090 pid=26920 exe=Grok Bot
+2026-12-14T03:21:38.6513843-03:00 tick=247809625 after Invoke selected=True
+2026-12-14T03:21:39.8805198-03:00 tick=247810859 hook stopped events=2 hwnd=526090 pid=26920 exe=Grok Bot
+Foreground changed
+At probes/grok/probe.ps1:31 char:74
++ ... nd]::GetForegroundWindow() -ne $start) { throw 'Foreground changed' }
++                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Foreground changed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Foreground changed
+
+exit=1
+
+2026-12-14T03:22:45.1413082-03:00 tick=247876125 hook installed global out-of-context hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:22:45.1983840-03:00 tick=247876171 action=select mode=child target=526090 version=1.11.2.0 selected=True
+2026-12-14T03:22:45.2069390-03:00 tick=247876187 disable hwnd=2885912
+2026-12-14T03:22:45.2355364-03:00 tick=247876218 Invoke Grok Bot, Main Bot enabled=True
+2026-12-14T03:22:45.2636030-03:00 tick=247876250 EVENT_SYSTEM_FOREGROUND eventTick=247876218 hwnd=2885912 pid=26920 exe=Grok Bot
+2026-12-14T03:22:45.2712851-03:00 tick=247876250 EVENT_SYSTEM_FOREGROUND eventTick=247876234 hwnd=526090 pid=26920 exe=Grok Bot
+2026-12-14T03:22:46.1217136-03:00 tick=247877109 EVENT_SYSTEM_FOREGROUND eventTick=247877078 hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:22:46.1366784-03:00 tick=247877125 after Invoke selected=True
+2026-12-14T03:22:47.3617313-03:00 tick=247878343 hook stopped events=3 hwnd=198064 pid=7388 exe=firefox
+Foreground changed
+At probes/grok/probe.ps1:31 char:74
++ ... nd]::GetForegroundWindow() -ne $start) { throw 'Foreground changed' }
++                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Foreground changed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Foreground changed
+
+exit=1
+
+2026-12-14T03:23:38.9979353-03:00 tick=247929984 hook installed global out-of-context hwnd=9568946 pid=27500 exe=T3 Code (Beta)
+2026-12-14T03:23:39.0560228-03:00 tick=247930031 action=select mode=locked target=526090 version=1.11.2.0 selected=False
+2026-12-14T03:23:39.0628705-03:00 tick=247930046 foreground locked
+2026-12-14T03:23:39.0869947-03:00 tick=247930062 Invoke Grok Bot, Main Bot enabled=True
+2026-12-14T03:23:39.0980670-03:00 tick=247930078 EVENT_SYSTEM_FOREGROUND eventTick=247930078 hwnd=2885912 pid=26920 exe=Grok Bot
+2026-12-14T03:23:39.1140349-03:00 tick=247930093 EVENT_SYSTEM_FOREGROUND eventTick=247930078 hwnd=526090 pid=26920 exe=Grok Bot
+2026-12-14T03:23:39.9872450-03:00 tick=247930968 after Invoke selected=True
+2026-12-14T03:23:39.9872450-03:00 tick=247930968 unlocked=False
+2026-12-14T03:23:41.2092119-03:00 tick=247932187 hook stopped events=2 hwnd=526090 pid=26920 exe=Grok Bot
+Foreground changed
+At probes/grok/probe.ps1:31 char:74
++ ... nd]::GetForegroundWindow() -ne $start) { throw 'Foreground changed' }
++                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Foreground changed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Foreground changed
+
+exit=1
+
+2026-12-14T03:29:53.195518-03:00 hook installed global out-of-context hwnd=198064 exe=firefox.exe
+2026-12-14T03:29:53.733998-03:00 target=526090 pid=26920 pattern=IUIAutomationLegacyIAccessiblePattern
+2026-12-14T03:29:53.733998-03:00 run=1/3 hwnd=198064 events=0
+2026-12-14T03:29:53.827911-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:29:54.257507-03:00 heading='Grok Bot' draft=empty prior_match=false SetValue 'jarvis test c823f7, reply ok'
+2026-12-14T03:29:54.348526-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:29:54.539598-03:00 heading='Grok Bot' visible sand-message='You jarvis test c823f7, reply ok' draft=empty
+2026-12-14T03:29:57.540172-03:00 run=2/3 hwnd=198064 events=0
+Traceback (most recent call last):
+  File "probes/grok/send.py", line 254, in <module>
+2026-12-14T03:29:59.564801-03:00 hook stopped events=0 hwnd=198064 exe=firefox.exe
+    main()
+  File "probes/grok/send.py", line 246, in main
+    send(root, recorder, f"jarvis test {uuid.uuid4().hex[:6]}, reply ok")
+  File "probes/grok/send.py", line 166, in send
+    (entry,) = [
+    ^^^^^^^^
+ValueError: not enough values to unpack (expected 1, got 0)
+exit=1
+
+2026-12-14T03:30:37.736442-03:00 hook installed global out-of-context hwnd=198064 exe=firefox.exe
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+ValueError: not enough values to unpack (expected 1, got 0)
+2026-12-14T03:30:39.798405-03:00 hook stopped events=0 hwnd=198064 exe=firefox.exe

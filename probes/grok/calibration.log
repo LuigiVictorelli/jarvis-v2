@@ -1,0 +1,5 @@
+2026-12-14T03:33:54.732236-03:00 hook installed global out-of-context hwnd=198064 exe=firefox.exe
+2026-12-14T03:33:54.732236-03:00 SYNTHETIC CONTROL ONLY: NotifyWinEvent for the already foreground HWND, no send
+2026-12-14T03:33:54.733482-03:00 EVENT_SYSTEM_FOREGROUND eventTick=248545718 hwnd=198064 exe=firefox.exe
+2026-12-14T03:33:56.735717-03:00 hook stopped events=1 hwnd=198064 exe=firefox.exe
+2026-12-14T03:33:56.735717-03:00 PASS recorder rejected event even with unchanged foreground HWND
