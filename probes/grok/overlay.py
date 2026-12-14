@@ -14,11 +14,11 @@ _gdi.CreateSolidBrush.restype = w.HBRUSH
 
 Work = tuple[int, int, int, int]
 _FLAGS = c.DT_NOPREFIX | c.DT_WORDBREAK | c.DT_EDITCONTROL | c.DT_EXPANDTABS
-_HEADER = "JARVIS   /   Grok Bot"
 
 
 @contextmanager
-def render(body: str, work: Work, dpi: int):
+def render(body: str, work: Work, dpi: int, *, bot="Grok Bot", bottom_right=False):
+    header = f"JARVIS   /   {bot}"
     if dpi <= 0 or not body.strip() or "\0" in body:
         raise ValueError("Expected positive DPI and nonempty text without NUL")
     body = body.replace("\r\n", "\n").replace("\r", "\n")
@@ -77,7 +77,7 @@ def render(body: str, work: Work, dpi: int):
             return height
 
         title_font = font(14, 600)
-        title_width, title_height = gui.GetTextExtentPoint32(dc, _HEADER)
+        title_width, title_height = gui.GetTextExtentPoint32(dc, header)
         if title_width > text_width:
             raise ValueError("Work area too narrow for reply card")
         font(18, 400)
@@ -100,12 +100,15 @@ def render(body: str, work: Work, dpi: int):
             raise RuntimeError("Painted reply height differs from its measured height")
         gui.SelectObject(dc, title_font)
         gui.SetTextColor(dc, 0xDDE574)
-        draw(_HEADER, w.RECT(pad, pad, width - pad, y), c.DT_SINGLELINE)
-        yield dc, (right - margin - width, top + margin), (width, card_height)
+        draw(header, w.RECT(pad, pad, width - pad, y), c.DT_SINGLELINE)
+        y = bottom - margin - card_height if bottom_right else top + margin
+        yield dc, (right - margin - width, y), (width, card_height)
 
 
 @contextmanager
-def overlay(body: str, work: Work, dpi: int) -> Iterator[int]:
+def overlay(
+    body: str, work: Work, dpi: int, *, bot="Grok Bot", bottom_right=False
+) -> Iterator[int]:
     """Yield a click-through HWND while the caller pumps messages on this thread."""
     style = (
         c.WS_EX_LAYERED
@@ -115,7 +118,11 @@ def overlay(body: str, work: Work, dpi: int) -> Iterator[int]:
         | c.WS_EX_TOPMOST
     )
     with ExitStack() as lifetime:
-        with render(body, work, dpi) as (dc, position, size):
+        with render(body, work, dpi, bot=bot, bottom_right=bottom_right) as (
+            dc,
+            position,
+            size,
+        ):
             hwnd = gui.CreateWindowEx(
                 style,
                 "STATIC",
