@@ -1,0 +1,222 @@
+import argparse
+import ctypes as ct
+import subprocess
+import sys
+import time
+import uuid
+from contextlib import contextmanager
+from functools import partial
+from pathlib import Path
+from typing import NamedTuple
+
+import send
+from send import BOT, MAIN, controls, log, uia, wait_for
+
+PLAY = "Play voice memo"
+PAUSE = "Pause voice memo"
+
+
+class TextReply(NamedTuple):
+    body: str
+    group: str
+
+
+def reply(root, prompt):
+    if not send.selected(root, MAIN):
+        raise RuntimeError("Conversation changed during reply")
+    if not send.ready_entry(root):
+        return None
+    rows = []
+    for group in controls(root, uia.UIA_GroupControlTypeId):
+        classes = group.CurrentClassName.split()
+        if "sand-virtual-transcript__row" in classes:
+            rows.append((group.CurrentName, []))
+        elif rows and (
+            "sand-message" in classes or group.CurrentName == BOT + " voice memo"
+        ):
+            rows[-1][1].append(group)
+    if len(rows) < 2:
+        return None
+    (author, sent), (speaker, received) = rows[-2:]
+    if not (
+        author.startswith("You ")
+        and len(sent) == 1
+        and sent[0].CurrentName == "You " + prompt
+        and speaker.startswith(BOT + " ")
+        and len(received) == 1
+        and not received[0].CurrentIsOffscreen
+    ):
+        return None
+    group = received[0]
+    name = group.CurrentName
+    if "sand-message" in group.CurrentClassName.split():
+        fields = controls(group, uia.UIA_TextControlTypeId)
+        if len(fields) != 2 or fields[0].CurrentName != BOT:
+            return None
+        body = (
+            fields[1]
+            .GetCurrentPattern(uia.UIA_TextPatternId)
+            .QueryInterface(uia.IUIAutomationTextPattern)
+            .DocumentRange.GetText(-1)
+        )
+        if body and name == BOT + " " + body:
+            return TextReply(body, name)
+    elif name == BOT + " voice memo":
+        return group
+    return None
+
+
+def play(root, recorder, group, prompt):
+    buttons = controls(group, uia.UIA_ButtonControlTypeId)
+    (button,) = [b for b in buttons if b.CurrentName == PLAY]
+    if "Playback speed 1x" not in [b.CurrentName for b in buttons]:
+        raise RuntimeError("Need normal playback speed")
+    action = send.legacy(button, recorder)
+    current = reply(root, prompt)
+    if (
+        not current
+        or isinstance(current, TextReply)
+        or not send.client.CompareElements(current, group)
+    ):
+        raise RuntimeError("Memo changed")
+    if button.CurrentName != PLAY:
+        raise RuntimeError("Player state changed")
+    recorder.check()
+    log(f"DoDefaultAction {PLAY!r} speed=1x")
+    action.DoDefaultAction()
+
+    last: tuple[float, float] | None = None
+
+    def progress():
+        nonlocal last
+        state = button.CurrentName
+        sliders = controls(group, uia.UIA_SliderControlTypeId)
+        if state == PLAY and not sliders and last:
+            position, length = last
+            if position <= 0 or length - position > 250:
+                raise RuntimeError("Playback stopped early")
+            return True
+        if state != PAUSE or not sliders:
+            return False
+        (slider,) = sliders
+        if slider.CurrentName != "Voice memo position":
+            raise RuntimeError("Unexpected slider")
+        value = slider.GetCurrentPattern(uia.UIA_RangeValuePatternId).QueryInterface(
+            uia.IUIAutomationRangeValuePattern
+        )
+        sample = value.CurrentValue, value.CurrentMaximum
+        position, length = sample
+        if length <= 0:
+            return False
+        if not last and position > 250:
+            raise RuntimeError("Missed start of memo")
+        if last and (position < last[0] or length != last[1]):
+            raise RuntimeError("Memo reset or changed")
+        if sample != last:
+            log(f"player={state!r} position_ms={position:g} duration_ms={length:g}")
+            last = sample
+        return False
+
+    def started():
+        progress()
+        return last
+
+    _, duration_ms = wait_for(recorder, started, "playback start", interval=0.035)
+    wait_for(
+        recorder,
+        progress,
+        "playback completion",
+        interval=0.035,
+        timeout=duration_ms / 1000 + 5,
+    )
+    log(f"player={PLAY!r} slider=absent {recorder.check()}")
+
+
+@contextmanager
+def audio(recorder, pid, path):
+    stop = path.with_name(f"{path.name}.{uuid.uuid4().hex}.stop")
+    with (
+        path.open("x", encoding="utf-8") as output,
+        subprocess.Popen(
+            [
+                sys.executable,
+                Path(__file__).with_name("audio_meter.py"),
+                "--pid",
+                str(pid),
+                "--stop-file",
+                stop,
+            ],
+            stdout=output,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        ) as meter,
+    ):
+
+        def ready():
+            if meter.poll() is not None:
+                raise RuntimeError("Audio recorder failed")
+            return " sample " in path.read_text(encoding="utf-8")
+
+        try:
+            wait_for(recorder, ready, "audio recorder")
+            yield
+        finally:
+            try:
+                stop.touch(exist_ok=False)
+                meter.wait(timeout=10)
+            except (OSError, subprocess.TimeoutExpired):
+                meter.kill()
+                raise
+            finally:
+                stop.unlink(missing_ok=True)
+        if meter.returncode:
+            raise RuntimeError("Audio recorder failed")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--audio-log", required=True, type=Path)
+    args = parser.parse_args()
+    if not send.user.SetThreadDpiAwarenessContext(
+        send.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+    ):
+        raise ct.WinError(ct.get_last_error())
+    recorder = send.Recorder("minimized")
+    try:
+        root = send.connect(recorder)
+        with audio(recorder, root.CurrentProcessId, args.audio_log):
+            texts = 0
+            for n in range(1, 11):
+                request = (
+                    "reply ok"
+                    if n % 2
+                    else "reply with a voice memo saying testing one two three"
+                )
+                prompt = f"jarvis test {uuid.uuid4().hex[:10]}, {request}"
+                state = recorder.check()
+                log(
+                    f"run={n}/10 hwnd={recorder.start} events={len(recorder.events)} {state}"
+                )
+                send.send(root, recorder, prompt)
+                result = wait_for(
+                    recorder, partial(reply, root, prompt), "Grok Bot reply"
+                )
+                if isinstance(result, TextReply):
+                    texts += 1
+                    log(f"reply=text body={result.body!a} group={result.group!a}")
+                else:
+                    log(
+                        f"reply=voice group={result.CurrentName!r} id={tuple(result.GetRuntimeId())}"
+                    )
+                    play(root, recorder, result, prompt)
+                log(f"complete={n} {recorder.check()}")
+            time.sleep(2)
+            if texts != 5:
+                raise RuntimeError("Expected five of each kind")
+    finally:
+        recorder.finish()
+    recorder.check()
+    log("PASS runs=10 text=5 voice=5 events=0")
+
+
+if __name__ == "__main__":
+    main()

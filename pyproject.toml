@@ -9,5 +9,6 @@ dev = [
     "ruff",
     "pyright",
     "comtypes==1.5.0",
+    "psutil==7.2.2 ; sys_platform == 'win32'",
     "pycaw==20260927 ; sys_platform == 'win32'",
 ]

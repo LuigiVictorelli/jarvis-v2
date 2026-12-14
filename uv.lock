@@ -37,6 +37,7 @@ source = { virtual = "." }
 [package.dev-dependencies]
 dev = [
     { name = "comtypes" },
+    { name = "psutil", marker = "sys_platform == 'win32'" },
     { name = "pycaw", marker = "sys_platform == 'win32'" },
     { name = "pyright" },
     { name = "pytest" },
@@ -48,6 +49,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "comtypes", specifier = "==1.5.0" },
+    { name = "psutil", marker = "sys_platform == 'win32'", specifier = "==7.2.2" },
     { name = "pycaw", marker = "sys_platform == 'win32'", specifier = "==20260927" },
     { name = "pyright" },
     { name = "pytest" },

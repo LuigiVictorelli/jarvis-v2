@@ -235,8 +235,8 @@ def sent(root, message, *, require_reply=False):
     return False
 
 
-def wait_for(recorder, condition, description):
-    deadline = time.monotonic() + 20
+def wait_for(recorder, condition, description, *, interval=0.1, timeout=20.0):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         recorder.check()
         if recorder.document is not None:
@@ -249,7 +249,7 @@ def wait_for(recorder, condition, description):
             if error.hresult != UIA_E_ELEMENTNOTAVAILABLE:
                 raise
             log(f"UIA element expired while reading {description}")
-        time.sleep(0.1)
+        time.sleep(interval)
     raise RuntimeError("Timed out waiting for " + description)
 
 
@@ -382,6 +382,37 @@ def check_window(hwnd, renderer, state, foreground):
     return "restored=true renderer_visible=true"
 
 
+def connect(recorder):
+    if not recorder.start or process(recorder.start) in ("unknown", "Grok Bot.exe"):
+        raise RuntimeError("Need an unrelated foreground window")
+    (root,) = [
+        e
+        for e in elements(
+            client.GetRootElement(),
+            uia.TreeScope_Children,
+            uia.UIA_NamePropertyId,
+            BOT,
+        )
+        if e.CurrentClassName == "Chrome_WidgetWin_1"
+        and process(e.CurrentNativeWindowHandle) == "Grok Bot.exe"
+    ]
+    hwnd = root.CurrentNativeWindowHandle
+    (document,) = controls(root, uia.UIA_DocumentControlTypeId)
+    renderer = client.RawViewWalker.GetParentElement(
+        document
+    ).CurrentNativeWindowHandle
+    recorder.window = (hwnd, renderer)
+    recorder.check()
+    pattern = "IUIAutomationLegacyIAccessiblePattern"
+    if recorder.state == "minimized":
+        recorder.document = msaa_document(renderer)
+        pattern = "IAccessible.accDoDefaultAction/accValue refresh=accHitTest"
+    log(
+        f"target={hwnd} renderer={renderer} pid={root.CurrentProcessId} pattern={pattern}"
+    )
+    return root
+
+
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
@@ -409,33 +440,7 @@ def main():
                 recorder.pump()
                 time.sleep(0.01)
             return
-        if not recorder.start or process(recorder.start) in ("unknown", "Grok Bot.exe"):
-            raise RuntimeError("Need an unrelated foreground window")
-        (root,) = [
-            e
-            for e in elements(
-                client.GetRootElement(),
-                uia.TreeScope_Children,
-                uia.UIA_NamePropertyId,
-                BOT,
-            )
-            if e.CurrentClassName == "Chrome_WidgetWin_1"
-            and process(e.CurrentNativeWindowHandle) == "Grok Bot.exe"
-        ]
-        hwnd = root.CurrentNativeWindowHandle
-        (document,) = controls(root, uia.UIA_DocumentControlTypeId)
-        renderer = client.RawViewWalker.GetParentElement(
-            document
-        ).CurrentNativeWindowHandle
-        recorder.window = (hwnd, renderer)
-        recorder.check()
-        pattern = "IUIAutomationLegacyIAccessiblePattern"
-        if args.window == "minimized":
-            recorder.document = msaa_document(renderer)
-            pattern = "IAccessible.accDoDefaultAction/accValue refresh=accHitTest"
-        log(
-            f"target={hwnd} renderer={renderer} pid={root.CurrentProcessId} pattern={pattern}"
-        )
+        root = connect(recorder)
         starts = []
         if args.switch_and_send:
             starts = [label(b) for b in sidebar(root)]
