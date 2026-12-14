@@ -1,14 +1,22 @@
 """Validate one live overlay recording or a complete matrix without a desktop."""
 
 import argparse
+import ctypes as ct
 import hashlib
 import json
 import re
+from ctypes import wintypes as w
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+import win32con
 from PIL import Image
+
+if __package__:
+    from .overlay import render
+else:
+    from overlay import render
 
 STATES = ("front", "partial", "covered", "maximized", "minimized", "secondary")
 
@@ -90,6 +98,17 @@ def check_reply(body, group, code):
         "Expected three text lines ending in the new prompt code",
     )
     require(group.split() == ["Grok", "Bot", *body.split()], "Incomplete message body")
+
+
+def reference_image(body, window):
+    gdi = ct.WinDLL("gdi32", use_last_error=True)
+    gdi.GetCurrentObject.restype = w.HBITMAP
+    with render(body, window["work"], window["dpi"]) as (dc, _, size):
+        bitmap = gdi.GetCurrentObject(w.HDC(dc), win32con.OBJ_BITMAP)
+        pixels = ct.create_string_buffer(size[0] * size[1] * 4)
+        count = gdi.GetBitmapBits(w.HBITMAP(bitmap), len(pixels), pixels)
+        require(count == len(pixels), "Failed to read the complete reply bitmap")
+        return Image.frombytes("RGB", size, pixels.raw, "raw", "BGRX")
 
 
 def check_image(path, rect, expected):
@@ -202,6 +221,11 @@ def verify(directory, state):
         "Wrong or offscreen overlay",
     )
     require(
+        hashlib.sha256(reference_image(reply["body"], window).tobytes()).hexdigest()
+        == shown["rgb_sha256"],
+        "Screenshot does not show the logged reply",
+    )
+    require(
         check_image(directory / "overlay.png", rect, shown["rgb_sha256"]) == digest,
         "Screenshot changed",
     )
@@ -234,6 +258,16 @@ def verify(directory, state):
     return prompt
 
 
+def verify_matrix(directory):
+    codes = set()
+    for state in STATES:
+        prompt = verify(directory / state, state)
+        code = prompt.split()[-1]
+        require(code not in codes, "Reused prompt code")
+        codes.add(code)
+        print(f"PASS {state} foreground=0 focus=0")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
@@ -243,12 +277,7 @@ def main():
         verify(args.directory, args.state)
         print(f"PASS {args.state}")
         return
-    prompts = set()
-    for state in STATES:
-        prompt = verify(args.directory / state, state)
-        require(prompt not in prompts, "Reused prompt")
-        prompts.add(prompt)
-        print(f"PASS {state} foreground=0 focus=0")
+    verify_matrix(args.directory)
 
 
 if __name__ == "__main__":

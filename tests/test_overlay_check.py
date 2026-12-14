@@ -7,9 +7,15 @@ from types import SimpleNamespace
 
 import pytest
 import win32con
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-from probes.grok.overlay_check import STATES, check_state, verify
+from probes.grok.overlay_check import (
+    STATES,
+    check_state,
+    reference_image,
+    verify,
+    verify_matrix,
+)
 
 GROK = Path(__file__).parents[1] / "probes" / "grok"
 
@@ -32,27 +38,22 @@ def test_state_requires_the_corresponding_placement_and_coverage(state):
             check_state(other, window)
 
 
-@pytest.fixture
-def recording(tmp_path):
-    window = previous_window("covered")
+def sample(tmp_path, state, code, *, inject_front=False):
+    window = previous_window(state)
+    if state == "partial":
+        window["foreground_frame"] = [1280, 0, 2560, 1380]
     handle = window["foreground"]
-    prompt = "Three short lines about clouds. End line 3 with 1234abcd"
-    body = "First line\nSecond line\nThird line 1234abcd"
+    prompt = f"Three short lines about clouds. End line 3 with {code}"
+    body = f"First line\nSecond line\nThird line {code}"
     screenshot = tmp_path / "overlay.png"
-    image = Image.new("RGB", (300, 160), "#15181b")
-    draw = ImageDraw.Draw(image)
-    draw.multiline_text(
-        (20, 12),
-        "Grok Bot\n" + body,
-        fill="white",
-        spacing=10,
-        font=ImageFont.truetype("segoeui.ttf", 18),
-    )
+    image = reference_image(body, window)
+    _, top, right, _ = window["work"]
+    x, y = right - image.width - 30, top + 30
     image.save(screenshot)
     digest = hashlib.sha256(screenshot.read_bytes()).hexdigest()
     expected = hashlib.sha256(image.tobytes()).hexdigest()
     shown = {
-        "bounds": [100, 100, 400, 260],
+        "bounds": [x, y, x + image.width, y + image.height],
         "hwnd": 11,
         "body": body,
         "rgb_sha256": expected,
@@ -86,17 +87,20 @@ def recording(tmp_path):
             (17, "closed=11"),
             (18, "after=" + json.dumps(window)),
             (20, stop),
-            (21, "PASS overlay=covered"),
+            (21, f"PASS overlay={state}"),
         ],
     )
+    point = f"{x + image.width // 2} {y + image.height // 2}"
     actions = [
-        "down Left 250 180",
-        "up Left 250 180",
+        f"down Left {point}",
+        f"up Left {point}",
         "keydown F23",
         "keyup F23",
         "keydown F24",
         "keyup F24",
     ]
+    if state == "front" and not inject_front:
+        actions = []
     save(
         "witness.log",
         [
@@ -109,6 +113,34 @@ def recording(tmp_path):
         ],
     )
     return tmp_path
+
+
+@pytest.fixture
+def recording(tmp_path):
+    return sample(tmp_path, "covered", "1234abcd")
+
+
+def test_six_distinct_recordings(tmp_path):
+    for index, state in enumerate(STATES):
+        (tmp_path / state).mkdir()
+        sample(tmp_path / state, state, f"{index:08x}")
+    verify_matrix(tmp_path)
+    sample(tmp_path / "secondary", "secondary", "00000000")
+    with pytest.raises(ValueError, match="Reused"):
+        verify_matrix(tmp_path)
+
+
+def test_front_rejects_input(tmp_path):
+    sample(tmp_path, "front", "abcd1234", inject_front=True)
+    with pytest.raises(ValueError, match="extra input"):
+        verify(tmp_path, "front")
+
+
+def test_rejects_consistently_relabelled_text(recording):
+    path = recording / "runs.log"
+    path.write_text(path.read_text().replace("First line", "Different line"))
+    with pytest.raises(ValueError, match="logged reply"):
+        verify(recording, "covered")
 
 
 def test_complete_offline_recording(recording):
@@ -132,7 +164,7 @@ def test_complete_offline_recording(recording):
         ("witness", "tick=22", "tick=22 EVENT_OBJECT_FOCUS"),
         ("witness", "tick=22", "tick=22 EVENT_SYSTEM_FOREGROUND"),
         ("witness", "focus=0", "focus=1"),
-        ("witness", "down Left 250", "down Left 10"),
+        ("witness", "down Left ", "down Left 10"),
         ("witness", "received keyup F23", "dropped keyup F23"),
         ("witness", "keyup F24 hwnd=9568946", "keyup F24 hwnd=111"),
         ("witness", "00:15+", "00:18+"),

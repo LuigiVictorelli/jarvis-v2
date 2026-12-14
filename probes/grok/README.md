@@ -24,7 +24,9 @@ powershell.exe -NoProfile -File probes/grok/observe-overlay.ps1 -State $state -D
 
 The test app takes focus during setup for each background case. It covers the right half of the primary work area for `partial` and the full work area for the other background cases. Both recorders start after setup. The probe checks the actual state before it sends a prompt. It clicks through the center of the overlay and presses F23 and F24 only with the test app focused. That app logs the mouse and key events it receives. The `front` recording skips input because Grok Bot must retain focus.
 
-Each attempt writes `runs.log` and `witness.log`. The probe saves `overlay.png` only when the visible crop matches the full rendered reply pixel for pixel. Check the visible text against the reply in the log. Keep failed attempts separate. To check a complete set of six recordings offline, run the following command with the parent directory.
+Each attempt writes `runs.log` and `witness.log`. The probe saves `overlay.png` only when the visible crop matches the full rendered reply pixel for pixel. Even one focus event during delivery fails the recording. Keep failed attempts separate.
+
+Check the visible text against the reply in the log. The offline verifier redraws the recorded text and compares the pixels again. Use the recording PC because a different font or Windows rendering setting can change those pixels. To check all six recordings, run the following command with the parent directory.
 
 ```powershell
 uv run --locked python probes/grok/overlay_check.py $out

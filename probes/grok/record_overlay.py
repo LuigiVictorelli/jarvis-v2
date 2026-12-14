@@ -1,28 +1,26 @@
 """Record one live Grok Bot overlay exchange under the independent witness."""
 
 import argparse
-import ctypes as ct
 import hashlib
 import json
 import time
 import uuid
-from ctypes import wintypes as w
 from pathlib import Path
 
 import send
 import win32api
 import win32con
 import win32gui
-from overlay import render
 from overlay_check import (
     STATES,
     check_image,
     check_reply,
     check_state,
     contains,
+    reference_image,
     require,
 )
-from PIL import Image, ImageGrab
+from PIL import ImageGrab
 from send import log
 from show_reply import show_reply
 from window_state import keyboard, snapshot
@@ -43,17 +41,6 @@ class Recorder(send.Recorder):
             self.check()
             time.sleep(0.01)
         self.check()
-
-
-def reference_pixels(body, window):
-    gdi = ct.WinDLL("gdi32", use_last_error=True)
-    gdi.GetCurrentObject.restype = w.HBITMAP
-    with render(body, window["work"], window["dpi"]) as (dc, _, size):
-        bitmap = gdi.GetCurrentObject(w.HDC(dc), win32con.OBJ_BITMAP)
-        pixels = ct.create_string_buffer(size[0] * size[1] * 4)
-        count = gdi.GetBitmapBits(w.HBITMAP(bitmap), len(pixels), pixels)
-        require(count == len(pixels), "Failed to read the complete reply bitmap")
-        return Image.frombytes("RGB", size, pixels.raw, "raw", "BGRX").tobytes()
 
 
 def exercise(recorder, pid, rect):
@@ -115,7 +102,7 @@ def exchange(root, recorder, window, args):
                 contains(window["foreground_frame"], rect),
                 "Overlay extends outside the input test app",
             )
-        expected = reference_pixels(result.body, window)
+        expected = reference_image(result.body, window).tobytes()
         shown = {
             "hwnd": hwnd,
             "bounds": rect,
@@ -171,4 +158,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        log(f"FAIL {error!a}")
+        raise
