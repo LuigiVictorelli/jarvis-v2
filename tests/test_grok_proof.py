@@ -32,7 +32,7 @@ def test_switch_deliveries(series):
         elif series == "minimized":
             assert "minimized=true IsIconic=1 renderer_visible=0" in run
         else:
-            assert "restored=true renderer_visible=true" in run
+            assert re.search(r"restored=true renderer_visible=(?:true|1)\b", run)
         (prompt,) = re.findall(r"SetValue '(jarvis test [0-9a-f]+, reply ok)'", run)
         assert prompt not in prompts
         prompts.add(prompt)
@@ -96,13 +96,22 @@ def test_distinct_exchanges():
     assert previous not in memos
 
 
-def check_window(state, sender, run):
-    (before,) = re.findall(r"(?m)^\S+ before=(.+)", run)
-    (after,) = re.findall(r"(?m)^\S+ after=(.+)", run)
-    assert run.index("before=") < run.index("DoDefaultAction ") < run.index("SetValue ")
-    assert run.index("reply=") < run.index("after=") < run.index("complete=")
-    window = json.loads(before)
-    assert window == json.loads(after)
+def check_window(state, sender, runs):
+    window = None
+    for run in runs:
+        (before,) = re.findall(r"(?m)^\S+ before=(.+)", run)
+        (after,) = re.findall(r"(?m)^\S+ after=(.+)", run)
+        assert (
+            run.index("before=")
+            < run.index("DoDefaultAction ")
+            < run.index("SetValue ")
+        )
+        assert run.index("reply=") < run.index("after=") < run.index("complete=")
+        if window is None:
+            window = json.loads(before)
+        assert json.loads(before) == window == json.loads(after)
+        assert f"hwnd={window['foreground']} " in run
+    assert window is not None
     assert {"bounds", "normal", "flags", "previous", "next"} <= window.keys()
     for box in (window["bounds"], window["normal"]):
         left, top, right, bottom = box
@@ -110,13 +119,13 @@ def check_window(state, sender, run):
     target = window["target"]
     front = window["foreground"]
     assert f"target={target} " in sender
-    assert f"hwnd={front} " in run
     assert window["focus_root"] == front
     assert window["minimized"] == (state == "minimized")
     assert window["maximized"] == (state == "maximized")
     assert window["show"] == {"maximized": 3, "minimized": 2}.get(state, 1)
     assert (front in window["visible_above"]) == (state != "front")
     if state == "minimized":
+        assert window["frame"] is None and window["hits"] == []
         return
     hits = window["hits"]
     assert len(hits) == 9
@@ -146,6 +155,8 @@ def test_replies(series):
     sender = (proof / "runs.log").read_text(encoding="utf-8-sig")
     runs = re.split(r"(?m)^(?=\S+ run=)", sender)[1:]
     assert len(runs) == count
+    if series != "replies":
+        check_window(proof.name, sender, runs)
     prompts = set()
     memos = set()
     windows = []
@@ -156,8 +167,6 @@ def test_replies(series):
         if series == "replies":
             assert "events=0 minimized=true IsIconic=1" in run.splitlines()[0]
             assert f"complete={n} minimized=true IsIconic=1" in run
-        else:
-            check_window(proof.name, sender, run)
         assert run.count("SetValue ") == run.count("readback=exact ") == 1
         (prompt,) = re.findall(
             r"heading='Grok Bot' current=page draft=empty prior_match=false SetValue '(jarvis test [0-9a-f]+, [^']+)'",

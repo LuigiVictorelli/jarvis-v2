@@ -21,7 +21,11 @@ Only the recorder inspects window state. Delivery takes no state argument and ne
 
 ### What the recordings establish
 
-[Window snapshots](window_state.py) bracket each exchange in `runs.log`. They include physical bounds, restore bounds, placement flags, min/max state, both immediate neighbors in z-order, visible windows above Grok, the foreground and keyboard focus root, and the monitor. For non-minimized windows, nine inset points sample the visible frame. All nine hit the covering app in the fully covered series, whose foreground frame contained Grok's frame. Three hit Discord and six hit Grok in the partial series.
+[Window snapshots](window_state.py) bracket each exchange in `runs.log`. They include physical bounds, restore bounds, placement flags, min/max state, both immediate neighbors in z-order, visible windows above Grok, the foreground and keyboard focus root, and the monitor. All eight snapshots matched within each series.
+
+For non-minimized windows, nine inset points sample the visible frame. All nine hit the covering app in the fully covered series, whose foreground frame contained Grok's frame. In the partial series, Grok straddled the two monitors. Discord covered the left 222 pixels of Grok's frame on DISPLAY1. Three points hit Discord and six hit Grok on DISPLAY2.
+
+The restored, fully covered series started in another chat. The other five started with Grok Bot selected. Every exchange selected and verified Grok Bot before typing.
 
 DISPLAY1 spans x = -1920 to 0 at 96 DPI. Grok's entire secondary window was inside that display. DISPLAY2 reports 2560 by 1440 physical pixels at 120 DPI, equivalent to 2048 by 1152 logical pixels. Window arrangement happened outside the recordings. The covered, maximized, minimized and secondary recordings all began with a hidden renderer. No renderer preparation was needed.
 
