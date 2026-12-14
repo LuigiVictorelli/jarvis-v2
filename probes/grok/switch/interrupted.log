@@ -1,0 +1,53 @@
+Attempt 1, sender (last run and shutdown)
+2026-12-14T03:57:21.794041-03:00 run=4/20 hwnd=9568946 events=0 restored=true renderer_visible=true
+2026-12-14T03:57:21.815282-03:00 setup DoDefaultAction 'Renfield (old)'
+2026-12-14T03:57:21.990756-03:00 start='Renfield (old)' current=page heading='Renfield (old)'
+2026-12-14T03:57:22.064743-03:00 DoDefaultAction 'Grok Bot, Main Bot' selected_before=False
+2026-12-14T03:57:22.332953-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test fbe71aee1a, reply ok'
+2026-12-14T03:57:22.437603-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:57:22.645804-03:00 heading='Grok Bot' visible sand-message='You jarvis test fbe71aee1a, reply ok' draft=empty
+2026-12-14T03:57:23.781169-03:00 sidebar=['Grok Bot, Main Bot, Working', 'samwise', 'Claudia', 'Renfield, Working', 'Renfield (old)', 'Jarvis']
+2026-12-14T03:57:23.812581-03:00 EVENT_SYSTEM_FOREGROUND eventTick=249954796 hwnd=65838 exe=explorer.exe
+2026-12-14T03:57:23.864557-03:00 EVENT_SYSTEM_FOREGROUND eventTick=249954843 hwnd=9176410 exe=explorer.exe
+2026-12-14T03:57:24.124099-03:00 EVENT_SYSTEM_FOREGROUND eventTick=249955109 hwnd=198064 exe=firefox.exe
+2026-12-14T03:57:24.272686-03:00 EVENT_SYSTEM_FOREGROUND eventTick=249955250 hwnd=9176410 exe=explorer.exe
+2026-12-14T03:57:25.092578-03:00 EVENT_SYSTEM_FOREGROUND eventTick=249956062 hwnd=198064 exe=firefox.exe
+2026-12-14T03:57:25.784559-03:00 hook stopped events=5 hwnd=198064 exe=firefox.exe
+Attempt 1, independent recorder (complete)
+2026-12-14T03:57:09.7392563-03:00 tick=249940718 hook installed global out-of-context hwnd=9568946 pid=27500 exe=T3 Code (Beta)
+2026-12-14T03:57:23.8164239-03:00 tick=249954796 EVENT_SYSTEM_FOREGROUND eventTick=249954796 hwnd=65838 pid=11360 exe=explorer
+2026-12-14T03:57:23.8655705-03:00 tick=249954843 EVENT_SYSTEM_FOREGROUND eventTick=249954843 hwnd=9176410 pid=11360 exe=explorer
+2026-12-14T03:57:24.1320350-03:00 tick=249955109 EVENT_SYSTEM_FOREGROUND eventTick=249955109 hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:57:24.2805101-03:00 tick=249955265 EVENT_SYSTEM_FOREGROUND eventTick=249955250 hwnd=9176410 pid=11360 exe=explorer
+2026-12-14T03:57:25.1031488-03:00 tick=249956078 EVENT_SYSTEM_FOREGROUND eventTick=249956062 hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:57:25.8540827-03:00 tick=249956828 hook stopped events=5 hwnd=198064 pid=7388 exe=firefox
+
+Attempt 2, sender (last run and shutdown)
+2026-12-14T03:58:58.329212-03:00 run=10/20 hwnd=198064 events=0 restored=true renderer_visible=true
+2026-12-14T03:58:58.347600-03:00 setup DoDefaultAction 'Jarvis'
+2026-12-14T03:58:58.563333-03:00 start='Jarvis' current=page heading='Jarvis'
+2026-12-14T03:58:58.672861-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:58:58.967427-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test beb5ca6d6a, reply ok'
+2026-12-14T03:58:59.072874-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:58:59.199265-03:00 EVENT_SYSTEM_FOREGROUND eventTick=250050156 hwnd=329300 exe=Discord.exe
+2026-12-14T03:58:59.235059-03:00 sidebar=['Grok Bot, Main Bot', 'samwise', 'Claudia', 'Renfield', 'Renfield (old)', 'Jarvis']
+2026-12-14T03:59:01.235408-03:00 hook stopped events=1 hwnd=329300 exe=Discord.exe
+Attempt 2, independent recorder (complete)
+2026-12-14T03:58:16.7888062-03:00 tick=250007765 hook installed global out-of-context hwnd=198064 pid=7388 exe=firefox
+2026-12-14T03:58:59.1928780-03:00 tick=250050171 EVENT_SYSTEM_FOREGROUND eventTick=250050156 hwnd=329300 pid=13964 exe=Discord
+2026-12-14T03:59:01.3012198-03:00 tick=250052281 hook stopped events=1 hwnd=329300 pid=13964 exe=Discord
+
+Post-stop console excerpts. Each read checked the last prompt with
+sent(root, message, require_reply=True) and checked for an empty composer.
+
+Attempt 1, fbe71aee1a
+Grok Bot ['Grok Bot, Main Bot, Unread activity', 'samwise', 'Claudia', 'Renfield, Working', 'Renfield (old)', 'Jarvis']
+fourth replied True empty True
+2026-12-14T03:58:10.700614-03:00 hook stopped events=0 hwnd=329300 exe=Discord.exe
+
+Attempt 2, beb5ca6d6a and window class lookup
+selected True confirmed last True empty True
+65838 Shell_TrayWnd explorer.exe
+9176410 CabinetWClass explorer.exe
+198064 MozillaWindowClass firefox.exe
+329300 Chrome_WidgetWin_1 Discord.exe

@@ -1,0 +1,167 @@
+2026-12-14T03:59:36.807420-03:00 hook installed global out-of-context hwnd=329300 exe=Discord.exe
+2026-12-14T03:59:37.269465-03:00 target=526090 renderer=2885912 pid=26920 pattern=IUIAutomationLegacyIAccessiblePattern
+2026-12-14T03:59:37.289283-03:00 rotation=['samwise', 'Claudia', 'Renfield', 'Renfield (old)', 'Jarvis']
+2026-12-14T03:59:37.289283-03:00 run=1/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T03:59:37.308826-03:00 setup DoDefaultAction 'samwise'
+2026-12-14T03:59:37.515947-03:00 start='samwise' current=page heading='samwise'
+2026-12-14T03:59:37.599467-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:59:37.911338-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 4471062a51, reply ok'
+2026-12-14T03:59:38.019279-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:59:38.230804-03:00 heading='Grok Bot' visible sand-message='You jarvis test 4471062a51, reply ok' draft=empty
+2026-12-14T03:59:41.883148-03:00 reply_after='jarvis test 4471062a51, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T03:59:41.883148-03:00 run=2/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T03:59:41.904189-03:00 setup DoDefaultAction 'Claudia'
+2026-12-14T03:59:42.238190-03:00 start='Claudia' current=page heading='Claudia'
+2026-12-14T03:59:42.320718-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:59:42.593957-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test f205b81b0a, reply ok'
+2026-12-14T03:59:42.804134-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:59:43.011366-03:00 heading='Grok Bot' visible sand-message='You jarvis test f205b81b0a, reply ok' draft=empty
+2026-12-14T03:59:47.197600-03:00 reply_after='jarvis test f205b81b0a, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T03:59:47.197600-03:00 run=3/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T03:59:47.218060-03:00 setup DoDefaultAction 'Renfield, Working'
+2026-12-14T03:59:47.415329-03:00 start='Renfield' current=page heading='Renfield'
+2026-12-14T03:59:47.491061-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:59:47.760851-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 8887eef0ec, reply ok'
+2026-12-14T03:59:47.980358-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:59:48.191397-03:00 heading='Grok Bot' visible sand-message='You jarvis test 8887eef0ec, reply ok' draft=empty
+2026-12-14T03:59:50.833110-03:00 reply_after='jarvis test 8887eef0ec, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T03:59:50.833110-03:00 run=4/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T03:59:50.854283-03:00 setup DoDefaultAction 'Renfield (old)'
+2026-12-14T03:59:51.031583-03:00 start='Renfield (old)' current=page heading='Renfield (old)'
+2026-12-14T03:59:51.103817-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:59:51.377807-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 591fd06de1, reply ok'
+2026-12-14T03:59:51.478708-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:59:51.686178-03:00 heading='Grok Bot' visible sand-message='You jarvis test 591fd06de1, reply ok' draft=empty
+2026-12-14T03:59:56.057652-03:00 reply_after='jarvis test 591fd06de1, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T03:59:56.058654-03:00 run=5/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T03:59:56.079723-03:00 setup DoDefaultAction 'Jarvis'
+2026-12-14T03:59:56.260979-03:00 start='Jarvis' current=page heading='Jarvis'
+2026-12-14T03:59:56.338946-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T03:59:56.617403-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 512bd8f9be, reply ok'
+2026-12-14T03:59:56.719435-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T03:59:56.929537-03:00 heading='Grok Bot' visible sand-message='You jarvis test 512bd8f9be, reply ok' draft=empty
+2026-12-14T04:00:00.191621-03:00 reply_after='jarvis test 512bd8f9be, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:00.191621-03:00 run=6/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:00.211524-03:00 setup DoDefaultAction 'samwise'
+2026-12-14T04:00:00.517683-03:00 start='samwise' current=page heading='samwise'
+2026-12-14T04:00:00.605840-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:00.865203-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test bdaf687c43, reply ok'
+2026-12-14T04:00:01.079298-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:01.290423-03:00 heading='Grok Bot' visible sand-message='You jarvis test bdaf687c43, reply ok' draft=empty
+2026-12-14T04:00:04.095186-03:00 UIA element expired while reading Grok Bot reply and idle sidebar
+2026-12-14T04:00:04.281582-03:00 reply_after='jarvis test bdaf687c43, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:04.281582-03:00 run=7/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:04.301714-03:00 setup DoDefaultAction 'Claudia'
+2026-12-14T04:00:04.612921-03:00 start='Claudia' current=page heading='Claudia'
+2026-12-14T04:00:04.691224-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:04.989399-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 550f3372f0, reply ok'
+2026-12-14T04:00:05.146341-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:05.457674-03:00 heading='Grok Bot' visible sand-message='You jarvis test 550f3372f0, reply ok' draft=empty
+2026-12-14T04:00:08.418316-03:00 reply_after='jarvis test 550f3372f0, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:08.418316-03:00 run=8/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:08.441348-03:00 setup DoDefaultAction 'Renfield, Working'
+2026-12-14T04:00:08.616683-03:00 start='Renfield' current=page heading='Renfield'
+2026-12-14T04:00:08.687889-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:08.959128-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test fa210b0369, reply ok'
+2026-12-14T04:00:09.171103-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:09.375781-03:00 heading='Grok Bot' visible sand-message='You jarvis test fa210b0369, reply ok' draft=empty
+2026-12-14T04:00:12.626498-03:00 reply_after='jarvis test fa210b0369, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:12.626498-03:00 run=9/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:12.667245-03:00 setup DoDefaultAction 'Renfield (old)'
+2026-12-14T04:00:13.000935-03:00 start='Renfield (old)' current=page heading='Renfield (old)'
+2026-12-14T04:00:13.077594-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:13.348398-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 4773e06b34, reply ok'
+2026-12-14T04:00:13.453135-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:13.679422-03:00 heading='Grok Bot' visible sand-message='You jarvis test 4773e06b34, reply ok' draft=empty
+2026-12-14T04:00:17.026207-03:00 reply_after='jarvis test 4773e06b34, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:17.026207-03:00 run=10/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:17.050981-03:00 setup DoDefaultAction 'Jarvis'
+2026-12-14T04:00:17.400709-03:00 start='Jarvis' current=page heading='Jarvis'
+2026-12-14T04:00:17.496439-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:17.773178-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test d539223680, reply ok'
+2026-12-14T04:00:17.870879-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:18.081706-03:00 heading='Grok Bot' visible sand-message='You jarvis test d539223680, reply ok' draft=empty
+2026-12-14T04:00:21.025365-03:00 reply_after='jarvis test d539223680, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:21.025365-03:00 run=11/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:21.057180-03:00 setup DoDefaultAction 'samwise'
+2026-12-14T04:00:21.408257-03:00 start='samwise' current=page heading='samwise'
+2026-12-14T04:00:21.499234-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:21.770728-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 5aeb84d82b, reply ok'
+2026-12-14T04:00:21.989031-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:22.210379-03:00 heading='Grok Bot' visible sand-message='You jarvis test 5aeb84d82b, reply ok' draft=empty
+2026-12-14T04:00:25.093089-03:00 reply_after='jarvis test 5aeb84d82b, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:25.093089-03:00 run=12/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:25.114233-03:00 setup DoDefaultAction 'Claudia'
+2026-12-14T04:00:25.453150-03:00 start='Claudia' current=page heading='Claudia'
+2026-12-14T04:00:25.532889-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:25.795345-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 8ea90b28a7, reply ok'
+2026-12-14T04:00:26.006232-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:26.218495-03:00 heading='Grok Bot' visible sand-message='You jarvis test 8ea90b28a7, reply ok' draft=empty
+2026-12-14T04:00:29.661060-03:00 UIA element expired while reading Grok Bot reply and idle sidebar
+2026-12-14T04:00:29.853005-03:00 reply_after='jarvis test 8ea90b28a7, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:29.853005-03:00 run=13/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:29.874073-03:00 setup DoDefaultAction 'Renfield, Working'
+2026-12-14T04:00:30.061656-03:00 start='Renfield' current=page heading='Renfield'
+2026-12-14T04:00:30.136079-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:30.409009-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test ba75f7e9fe, reply ok'
+2026-12-14T04:00:30.623111-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:30.829692-03:00 heading='Grok Bot' visible sand-message='You jarvis test ba75f7e9fe, reply ok' draft=empty
+2026-12-14T04:00:34.397651-03:00 reply_after='jarvis test ba75f7e9fe, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:34.397651-03:00 run=14/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:34.419051-03:00 setup DoDefaultAction 'Renfield (old)'
+2026-12-14T04:00:34.595755-03:00 start='Renfield (old)' current=page heading='Renfield (old)'
+2026-12-14T04:00:34.666623-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:34.933115-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 3525ec828a, reply ok'
+2026-12-14T04:00:35.033574-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:35.257739-03:00 heading='Grok Bot' visible sand-message='You jarvis test 3525ec828a, reply ok' draft=empty
+2026-12-14T04:00:39.304042-03:00 reply_after='jarvis test 3525ec828a, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:39.305040-03:00 run=15/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:39.340601-03:00 setup DoDefaultAction 'Jarvis'
+2026-12-14T04:00:39.535209-03:00 start='Jarvis' current=page heading='Jarvis'
+2026-12-14T04:00:39.609560-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:39.876424-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 70d86c6eb1, reply ok'
+2026-12-14T04:00:39.983976-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:40.205187-03:00 heading='Grok Bot' visible sand-message='You jarvis test 70d86c6eb1, reply ok' draft=empty
+2026-12-14T04:00:43.605510-03:00 reply_after='jarvis test 70d86c6eb1, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:43.605510-03:00 run=16/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:43.625684-03:00 setup DoDefaultAction 'samwise'
+2026-12-14T04:00:43.822156-03:00 start='samwise' current=page heading='samwise'
+2026-12-14T04:00:43.908640-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:44.190931-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test cd991f0fcc, reply ok'
+2026-12-14T04:00:44.414470-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:44.627681-03:00 heading='Grok Bot' visible sand-message='You jarvis test cd991f0fcc, reply ok' draft=empty
+2026-12-14T04:00:47.837621-03:00 reply_after='jarvis test cd991f0fcc, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:47.837621-03:00 run=17/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:47.861323-03:00 setup DoDefaultAction 'Claudia'
+2026-12-14T04:00:48.202185-03:00 start='Claudia' current=page heading='Claudia'
+2026-12-14T04:00:48.284053-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:48.582269-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test a80a181d65, reply ok'
+2026-12-14T04:00:48.688363-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:48.898854-03:00 heading='Grok Bot' visible sand-message='You jarvis test a80a181d65, reply ok' draft=empty
+2026-12-14T04:00:52.353131-03:00 reply_after='jarvis test a80a181d65, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:52.353131-03:00 run=18/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:52.375021-03:00 setup DoDefaultAction 'Renfield, Working'
+2026-12-14T04:00:52.565805-03:00 start='Renfield' current=page heading='Renfield'
+2026-12-14T04:00:52.640029-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:52.910583-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 0a8d484357, reply ok'
+2026-12-14T04:00:53.017874-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:53.230966-03:00 heading='Grok Bot' visible sand-message='You jarvis test 0a8d484357, reply ok' draft=empty
+2026-12-14T04:00:57.888577-03:00 reply_after='jarvis test 0a8d484357, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:00:57.888577-03:00 run=19/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:00:57.911616-03:00 setup DoDefaultAction 'Renfield (old)'
+2026-12-14T04:00:58.109521-03:00 start='Renfield (old)' current=page heading='Renfield (old)'
+2026-12-14T04:00:58.184205-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:00:58.463258-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test c25eee9538, reply ok'
+2026-12-14T04:00:58.677562-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:00:58.891045-03:00 heading='Grok Bot' visible sand-message='You jarvis test c25eee9538, reply ok' draft=empty
+2026-12-14T04:01:01.792927-03:00 reply_after='jarvis test c25eee9538, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:01:01.792927-03:00 run=20/20 hwnd=329300 events=0 restored=true renderer_visible=true
+2026-12-14T04:01:01.820966-03:00 setup DoDefaultAction 'Jarvis'
+2026-12-14T04:01:02.016177-03:00 start='Jarvis' current=page heading='Jarvis'
+2026-12-14T04:01:02.096053-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=False
+2026-12-14T04:01:02.373933-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test e902829a49, reply ok'
+2026-12-14T04:01:02.475396-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T04:01:02.683911-03:00 heading='Grok Bot' visible sand-message='You jarvis test e902829a49, reply ok' draft=empty
+2026-12-14T04:01:05.923996-03:00 reply_after='jarvis test e902829a49, reply ok' heading='Grok Bot' current=page idle=true
+2026-12-14T04:01:07.917750-03:00 hook stopped events=0 hwnd=329300 exe=Discord.exe
+2026-12-14T04:01:07.917750-03:00 PASS runs=20 events=0
