@@ -31,19 +31,7 @@ def _text(element):
     return document.GetText(-1)
 
 
-def _body(group, fields, expected):
-    if len(fields) == 1:
-        body = _text(fields[0])
-        return body if body and body.split() == expected.split() else None
-
-    document = _text(group)
-    if document is not None and document.split() != expected.split():
-        document = re.sub(rf"^{re.escape(BOT)}(?:\r\n|\s)", "", document, count=1)
-        if document.split() != expected.split():
-            return None
-
-    # Text nodes can be inline. Only use separators exposed by the message.
-    source = document if document is not None else expected
+def _join_fields(source, fields):
     offset = 0
     parts = []
     for field in fields:
@@ -60,14 +48,27 @@ def _body(group, fields, expected):
             offset = match.end()
         parts.append(text)
 
-    body = "".join(parts)
-    if body.split() != expected.split():
+    return "".join(parts)
+
+
+def _body(group, fields, expected):
+    document = _text(group) if len(fields) > 1 else None
+    if document is not None and document.split() != expected.split():
+        document = re.sub(rf"^{re.escape(BOT)}(?:\r\n|\s)", "", document, count=1)
+        if document.split() != expected.split():
+            return None
+    body = (
+        _text(fields[0])
+        if len(fields) == 1
+        else _join_fields(document or expected, fields)
+    )
+    if not body or body.split() != expected.split():
         return None
-    if document is None or (
-        re.search(r"[\r\n]", body) and not re.search(r"[\r\n]", document)
-    ):
-        return body
-    return document
+    if document is not None and len(document.splitlines()) >= len(body.splitlines()):
+        body = document
+    if len(expected.splitlines()) > len(body.splitlines()):
+        return expected
+    return body
 
 
 def reply(root, prompt):
@@ -90,7 +91,8 @@ def reply(root, prompt):
     if not (
         author.startswith("You ")
         and len(sent) == 1
-        and sent[0].CurrentName == "You " + prompt
+        and sent[0].CurrentName.startswith("You ")
+        and (prompt is None or sent[0].CurrentName == "You " + prompt)
         and speaker.startswith(BOT + " ")
         and len(received) == 1
         and not received[0].CurrentIsOffscreen
@@ -112,6 +114,19 @@ def reply(root, prompt):
     elif name == BOT + " voice memo":
         return group
     return None
+
+
+def stable_text(root, recorder, prompt):
+    def read():
+        return reply(root, prompt)
+
+    result = wait_for(recorder, read, "Grok Bot text reply")
+    if not isinstance(result, TextReply):
+        raise TypeError("Expected a text reply, received a voice memo")
+    time.sleep(0.4)
+    if wait_for(recorder, read, "stable reply") != result:
+        raise RuntimeError("Reply changed after idle")
+    return result
 
 
 def play(root, recorder, group, prompt):

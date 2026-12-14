@@ -52,6 +52,13 @@ def frame(hwnd):
     return rect(area)
 
 
+def keyboard():
+    gui = GuiThreadInfo(ct.sizeof(GuiThreadInfo))
+    if not user.GetGUIThreadInfo(0, ct.byref(gui)):
+        raise ct.WinError(ct.get_last_error())
+    return gui.active, gui.focus
+
+
 def snapshot(hwnd):
     user.MonitorFromWindow.restype = w.HMONITOR
     monitor = w.HMONITOR(user.MonitorFromWindow(hwnd, 2))
@@ -59,11 +66,9 @@ def snapshot(hwnd):
     if not user.GetWindowPlacement(hwnd, ct.byref(placement)):
         raise ct.WinError(ct.get_last_error())
     info = MonitorInfo(ct.sizeof(MonitorInfo))
-    gui = GuiThreadInfo(ct.sizeof(GuiThreadInfo))
-    if not user.GetMonitorInfoW(monitor, ct.byref(info)) or not user.GetGUIThreadInfo(
-        0, ct.byref(gui)
-    ):
+    if not user.GetMonitorInfoW(monitor, ct.byref(info)):
         raise ct.WinError(ct.get_last_error())
+    active, focus = keyboard()
     foreground = user.GetForegroundWindow()
     minimized = bool(user.IsIconic(hwnd))
     area = None if minimized else frame(hwnd)
@@ -94,10 +99,13 @@ def snapshot(hwnd):
         "visible_above": above,
         "monitor": info.device,
         "screen": rect(info.monitor),
+        "work": rect(info.work),
         "primary": bool(info.flags & 1),
         "dpi": user.GetDpiForWindow(hwnd),
         "foreground": foreground,
         "foreground_frame": frame(foreground),
-        "focus_root": user.GetAncestor(gui.focus, GA_ROOT),
+        "active": active,
+        "focus": focus,
+        "focus_root": user.GetAncestor(focus, GA_ROOT),
         "hits": hits,
     }

@@ -69,6 +69,7 @@ def message(name, *parts, document=None):
     ("name", "parts", "document", "body"),
     [
         ("ok", ["ok"], None, "ok"),
+        ("One\nTwo", ["One Two"], None, "One\nTwo"),
         ("Olá, 世界! 👋", ["Olá,\r\n\r\n  世界! 👋"], None, "Olá,\r\n\r\n  世界! 👋"),
         ("A B.", ["A", "B", "."], "Grok Bot\nA\n\nB.", "A\n\nB."),
         ("A B.", ["A\n\n", "B", "."], None, "A\n\nB."),
@@ -141,3 +142,11 @@ def test_voice_memo_keeps_its_identity(chat):
     memo = element("Grok Bot voice memo", "player")
     chat.groups.append(memo)
     assert chat.reply(chat, PROMPT) is memo
+
+
+def test_read_only_latest_still_requires_a_grok_bot_reply_to_the_user(chat):
+    chat.groups.append(message("Rain falls. Mist rises.", "Rain falls.\nMist rises."))
+    assert chat.reply(chat, None).body == "Rain falls.\nMist rises."
+    assert chat.reply(chat, "a different prompt") is None
+    chat.groups[1].CurrentName = "Other bot text"
+    assert chat.reply(chat, None) is None
