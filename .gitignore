@@ -5,4 +5,5 @@ __pycache__/
 .speech/
 .audit/
 jarvis.log
+jarvis.log.[123]
 Jarvis*.lnk

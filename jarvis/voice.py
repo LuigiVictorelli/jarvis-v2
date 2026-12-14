@@ -2,18 +2,28 @@ import logging
 import time
 from contextlib import closing
 from functools import partial
+from typing import NamedTuple
 
 from probes.speech.turn import decide
 
 logger = logging.getLogger(__name__)
 
 
-def listen(stream, detector):
+class Reply(NamedTuple):
+    bot: str
+    body: str
+
+
+def listen(stream, detector, status):
     from probes.speech.audio import BLOCK, RATE, WAIT, Listener
 
     listener = Listener(detector)
     discard = 0
-    with stream(samplerate=RATE, channels=1, blocksize=BLOCK, dtype="float32") as mic:
+    with stream(
+        samplerate=RATE, channels=1, blocksize=BLOCK, dtype="float32", latency="low"
+    ) as mic:
+        status("listening")
+        logger.info("listening")
         while True:
             block, overflow = mic.read(BLOCK)
             if overflow:
@@ -40,17 +50,22 @@ class Chat:
     def exchange(self, bot, prompt):
         replies = self.replies
         send = replies.send
-        guard = send.Guard(lambda: self.events.foreground)
+        guard = send.Guard()
         root = send.connect(guard)
         logger.info(
             "chat hwnd=%s pid=%s", root.CurrentNativeWindowHandle, root.CurrentProcessId
         )
-        send.send(root, guard, prompt, bot=bot)
+        previous = send.send(root, guard, prompt, bot=bot, allow_repeat=True)
         result = send.wait_for(
-            guard, partial(replies.reply, root, prompt, bot), "reply"
+            guard,
+            partial(replies.reply, root, prompt, bot, previous=previous),
+            "reply",
+            timeout=120,
         )
         if isinstance(result, replies.TextReply):
-            text = replies.stable_text(root, guard, prompt, bot, result=result)
+            text = replies.stable_text(
+                root, guard, prompt, bot, result=result, previous=previous
+            )
             guard.check()
             return text.body
 
@@ -59,11 +74,13 @@ class Chat:
             raise RuntimeError("Missing or repeated memo identity")
         self.played.add(memo)
         try:
-            replies.play(root, guard, result, prompt, bot)
+            replies.play(root, guard, result, prompt, bot, previous=previous)
         except Exception:
-            # A lost foreground guard can interrupt observation while audio continues.
             time.sleep(1)
-            while True:
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
+                guard.check()
+                send.refresh(guard.document)
                 buttons = send.controls(result, send.uia.UIA_ButtonControlTypeId)
                 if not any(b.CurrentName == replies.PAUSE for b in buttons):
                     break
@@ -73,7 +90,7 @@ class Chat:
         return None
 
 
-def route(transcript, grok_only, chat, show):
+def route(transcript, grok_only, chat, publish):
     decision = decide(transcript)
     bot, prompt = decision.bot, decision.prompt
     if decision.kind != "route" or not bot or not prompt:
@@ -86,10 +103,10 @@ def route(transcript, grok_only, chat, show):
     with chat.events.exchange(bot):
         body = chat.exchange(bot, prompt)
         if body is not None:
-            show(bot, body)
+            publish(Reply(bot, body))
 
 
-def run(grok_only, events, show):
+def run(grok_only, events, publish):
     try:
         import sounddevice as sd
 
@@ -101,19 +118,26 @@ def run(grok_only, events, show):
         detector = VoiceDetector()
     except Exception:
         logger.exception("Voice initialization failed")
+        publish("startup failed, see log")
         return
 
     while True:
         try:
             with closing(Recognizer()) as worker:
-                logger.info("listening grok_only=%s", grok_only)
+                logger.info("speech worker pid=%s", worker.worker.pid)
                 while True:
-                    audio = listen(sd.InputStream, detector)
+                    start = events.counts
+                    audio = listen(sd.InputStream, detector, publish)
+                    publish("working")
+                    events.report("listening ended", start)
                     transcript, _ = worker.transcribe(audio)
                     try:
-                        route(transcript, grok_only, chat, show)
+                        route(transcript, grok_only, chat, publish)
                     except Exception:
                         logger.exception("Exchange failed")
+                    finally:
+                        events.report("voice turn ended", start)
         except Exception:
             logger.exception("Speech failed, restarting")
+            publish("speech failed, retrying")
             time.sleep(3)

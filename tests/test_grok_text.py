@@ -37,6 +37,7 @@ def chat(monkeypatch):
         MAIN="Grok Bot, Main Bot",
         selected=lambda root, name: root.selected == name,
         ready_entry=lambda root, name: root.idle and root.selected == name,
+        message_id=lambda group: group.identity,
         controls=getattr,
         uia=uia,
         log=None,
@@ -142,6 +143,18 @@ def test_voice_memo_keeps_its_identity(chat):
     memo = element("Grok Bot voice memo", "player")
     chat.groups.append(memo)
     assert chat.reply(chat, PROMPT) is memo
+
+
+@pytest.mark.parametrize(
+    "answer", [message("old", "old"), element("Grok Bot voice memo", "player")]
+)
+def test_repeated_turn_never_displays_or_plays_the_previous_answer(chat, answer):
+    chat.groups.append(answer)
+    chat.groups[1].identity = (42, 7)
+    previous = {(42, 7)}
+    assert chat.reply(chat, PROMPT, previous=previous) is None
+    chat.groups[1].identity = (42, 8)
+    assert chat.reply(chat, PROMPT, previous=previous) is not None
 
 
 def test_read_only_latest_still_requires_a_grok_bot_reply_to_the_user(chat):

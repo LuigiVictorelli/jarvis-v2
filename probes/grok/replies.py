@@ -74,7 +74,7 @@ def _body(group, fields, expected, bot):
     return body
 
 
-def reply(root, prompt, bot=BOT):
+def reply(root, prompt, bot=BOT, *, previous=()):
     target = MAIN if bot == BOT else bot
     if not send.selected(root, target):
         raise RuntimeError("Conversation changed during reply")
@@ -97,6 +97,7 @@ def reply(root, prompt, bot=BOT):
         and len(sent) == 1
         and sent[0].CurrentName.startswith("You ")
         and (prompt is None or sent[0].CurrentName == "You " + prompt)
+        and (not previous or send.message_id(sent[0]) not in previous)
         and speaker.startswith(bot + " ")
         and len(received) == 1
         and not received[0].CurrentIsOffscreen
@@ -120,9 +121,9 @@ def reply(root, prompt, bot=BOT):
     return None
 
 
-def stable_text(root, recorder, prompt, bot=BOT, *, result=None):
+def stable_text(root, recorder, prompt, bot=BOT, *, result=None, previous=()):
     def read():
-        return reply(root, prompt, bot)
+        return reply(root, prompt, bot, previous=previous)
 
     if result is None:
         result = wait_for(recorder, read, "text reply")
@@ -134,13 +135,13 @@ def stable_text(root, recorder, prompt, bot=BOT, *, result=None):
     return result
 
 
-def play(root, recorder, group, prompt, bot=BOT):
+def play(root, recorder, group, prompt, bot=BOT, *, previous=()):
     buttons = controls(group, uia.UIA_ButtonControlTypeId)
     (button,) = [b for b in buttons if b.CurrentName == PLAY]
     if "Playback speed 1x" not in [b.CurrentName for b in buttons]:
         raise RuntimeError("Need normal playback speed")
     action = send.MSAAControl(recorder, button)
-    current = reply(root, prompt, bot)
+    current = reply(root, prompt, bot, previous=previous)
     if (
         not current
         or isinstance(current, TextReply)

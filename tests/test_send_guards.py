@@ -16,14 +16,49 @@ def send(monkeypatch):
     return runpy.run_path(str(path))["send"].__globals__
 
 
-def test_transient_foreground_change_still_aborts(send, monkeypatch):
-    monkeypatch.setitem(send, "user", Mock(GetForegroundWindow=lambda: 10))
-    count = 0
-    guard = send["Guard"](lambda: count)
+def test_app_keeps_reading_on_user_switch_but_stops_on_renderer_change(send):
+    send.update(
+        user=Mock(GetForegroundWindow=Mock(side_effect=[10, 12])),
+        process_id=lambda handle: {1: 10, 2: 10, 3: 20}[handle],
+    )
+    guard = send["Guard"]()
+    guard.window = (1, 2, 10)
+    assert send["user"].GetForegroundWindow() == 12
     guard.check()
-    count += 2
+    guard.window = (1, 3, 10)
     with pytest.raises(RuntimeError):
         guard.check()
+
+
+def test_probe_still_aborts_on_transient_foreground_change(send):
+    user = Mock(GetForegroundWindow=lambda: 10, PeekMessageW=lambda *args: 0)
+    send.update(user=user, process=lambda hwnd: "test", log=Mock())
+    recorder = send["Recorder"]()
+    recorder.record(None, 3, 12, 0, 0, 0, 100)
+    with pytest.raises(RuntimeError):
+        recorder.check()
+
+
+def test_repeated_prompt_requires_a_new_visible_user_message(send):
+    def message(number):
+        return SimpleNamespace(
+            CurrentName="You hello",
+            CurrentClassName="sand-message",
+            CurrentIsOffscreen=False,
+            GetRuntimeId=lambda: (42, number),
+        )
+
+    row = SimpleNamespace(
+        CurrentName="You 12:01", CurrentClassName="sand-virtual-transcript__row"
+    )
+    groups = [row, message(7)]
+    send.update(controls=lambda root, kind: groups)
+    previous = send["prior_messages"](None, "hello")
+    assert not send["sent"](None, "hello", previous=previous)
+    groups.extend([row, message(8)])
+    assert send["sent"](None, "hello", previous=previous)
+    groups[-1].CurrentIsOffscreen = True
+    assert not send["sent"](None, "hello", previous=previous)
 
 
 @pytest.mark.parametrize("failure", ["draft", "switched", "submit"])
@@ -46,7 +81,7 @@ def test_send_stops_at_first_failed_guard_or_action(send, failure):
                 (edit, prompt),
             ]
         ),
-        sent=lambda root, text: False,
+        prior_messages=lambda root, text: set(),
         controls=lambda root, kind: [SimpleNamespace(CurrentName="Send")],
     )
     with pytest.raises(RuntimeError):

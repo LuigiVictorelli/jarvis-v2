@@ -16,6 +16,10 @@ Work = tuple[int, int, int, int]
 _FLAGS = c.DT_NOPREFIX | c.DT_WORDBREAK | c.DT_EDITCONTROL | c.DT_EXPANDTABS
 
 
+class ReplyTooLong(ValueError):
+    pass
+
+
 @contextmanager
 def render(body: str, work: Work, dpi: int, *, bot="Grok Bot", bottom_right=False):
     header = f"JARVIS   /   {bot}"
@@ -25,7 +29,7 @@ def render(body: str, work: Work, dpi: int, *, bot="Grok Bot", bottom_right=Fals
     if body.endswith("\n"):
         body += " "
     if len(body.encode("utf-16-le")) // 2 > 32767:
-        raise ValueError("Reply exceeds the GDI text length limit")
+        raise ReplyTooLong("Reply exceeds the GDI text length limit")
 
     def px(value: int) -> int:
         return round(value * dpi / 96)
@@ -86,7 +90,7 @@ def render(body: str, work: Work, dpi: int, *, bot="Grok Bot", bottom_right=Fals
         height = draw(body, bounds, _FLAGS | c.DT_CALCRECT)
         card_height = y + height + pad
         if bounds.right > text_width or card_height + 2 * margin > bottom - top:
-            raise ValueError("Full reply does not fit in the work area")
+            raise ReplyTooLong("Full reply does not fit in the work area")
 
         select(own(_gdi.CreateBitmap(width, card_height, 1, 32, None)))
         background = own(_gdi.CreateSolidBrush(0x282019))

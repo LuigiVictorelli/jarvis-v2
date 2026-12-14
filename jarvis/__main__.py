@@ -2,6 +2,7 @@ import ctypes as ct
 import logging
 import os
 import sys
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import win32api
@@ -21,8 +22,15 @@ def main():
         return
 
     logging.basicConfig(
-        filename=Path(__file__).resolve().parents[1] / "jarvis.log",
-        encoding="utf-8",
+        handlers=[
+            RotatingFileHandler(
+                Path(__file__).resolve().parents[1] / "jarvis.log",
+                maxBytes=4 * 1024 * 1024,
+                backupCount=3,
+                encoding="utf-8",
+                delay=True,
+            )
+        ],
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
@@ -45,7 +53,6 @@ def main():
     except Exception:
         logger.exception("Jarvis stopped")
     finally:
-        # Exit without joining a thread blocked in COM or a model loading in spawn.
         win32job.TerminateJobObject(job, 0)
         os._exit(0)
 

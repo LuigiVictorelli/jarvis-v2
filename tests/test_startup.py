@@ -52,7 +52,9 @@ def test_job_encloses_tray_and_all_children(runtime, failure):
     runtime.TerminateJobObject.assert_called_once_with(77, 0)
 
 
-@pytest.mark.parametrize(("monitor", "handle"), [("primary", 2), ("other", 1)])
+@pytest.mark.parametrize(
+    ("monitor", "handle"), [("primary", 2), ("display1", 1), ("DISPLAY9", 2)]
+)
 def test_monitor_supplies_both_work_area_and_dpi(monitor, handle, monkeypatch):
     def dpi(selected, kind, x, y):
         x._obj.value = 96 * selected.value
@@ -60,7 +62,7 @@ def test_monitor_supplies_both_work_area_and_dpi(monitor, handle, monkeypatch):
     api = Mock()
     api.EnumDisplayMonitors.return_value = [(1, None, None), (2, None, None)]
     api.GetMonitorInfo.side_effect = lambda h: {
-        "Device": "other" if h == 1 else "main",
+        "Device": rf"\\.\DISPLAY{h}",
         "Flags": int(h == 2),
         "Work": (h, 0, 1920, 1040),
     }

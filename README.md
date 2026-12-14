@@ -18,24 +18,30 @@ If the model is missing, download it once with `.\.venv\Scripts\hf.exe download 
 
 1. Leave one signed-in Grok Bot window open with the bot list available and the target draft empty. Jarvis leaves the window where it is.
 2. For a restricted session, double-click **Jarvis - Grok Bot only.lnk**. It rejects other addresses before chat access. **Jarvis.lnk** permits Grok Bot, Samwise, Claudia, Renfield, Renfield old and Jarvis.
-3. Check the J icon in the notification area or its overflow menu. Hover to verify the mode. A second launch leaves the first instance and its mode unchanged.
-4. To quit or switch modes, right-click the J and choose **Quit**. This ends the speech worker too. A send already submitted cannot be recalled.
+3. Find the J icon in the notification area or under the hidden-icons arrow. Hover over it to check the mode and wait for **listening**. Starting Jarvis twice leaves the first instance and its mode unchanged.
+4. To quit or switch modes, right-click the J and choose **Quit**. This also ends the speech worker. Quitting during a send can leave an unsent draft. It cannot recall a submitted prompt.
 
 ## Speak a request
 
-Wait for `listening` in `jarvis.log`. Start with a bot name and pause for three seconds at the end. Finish with "never mind" to cancel before the pause. Jarvis ignores unaddressed speech and a name alone.
+Start with a bot name and pause for three seconds at the end. Finish with "never mind" to cancel before the pause. Jarvis ignores unaddressed speech and a name alone.
 
 These examples send real prompts in a live session.
 
 - "Grok Bot, reply in text with blue sky."
 - "Grok Bot, reply with a voice memo saying good morning."
 
-Wait for the reply before speaking again. Jarvis closes the microphone during transcription and each exchange. It discards overrun audio and turns longer than a minute through the next silence. A foreground change can interrupt the exchange. Check for a draft before trying again.
+Wait for the reply or the end of memo playback before speaking again. Jarvis closes the microphone during transcription and each exchange. It discards overrun audio and turns longer than a minute through the next silence. Jarvis leaves existing drafts alone. It waits up to two minutes for a reply and never retries a send.
 
-The actual reply determines the output. Jarvis plays a new memo once. A text card replaces the previous card for ten seconds above the taskbar. Replies that cannot fit are logged and skipped. Change `MONITOR` in [jarvis/tray.py](jarvis/tray.py) from `"primary"` to a Windows device name such as `r"\\.\DISPLAY2"` and restart to use a different screen.
+Jarvis plays a new memo once. Each text reply replaces the previous card and starts a fresh ten seconds above the taskbar. An ellipsis marks a reply too long to fit. The full reply stays in the chat.
+
+## Choose a monitor
+
+By default, the card appears at the bottom right of the primary monitor, regardless of where Grok Bot is. To change it, set the Windows user environment variable `JARVIS_MONITOR` to a device name such as `DISPLAY1`, then restart Jarvis. Set it to `primary` to restore the default. If the selected monitor disconnects, Jarvis uses the primary monitor.
 
 ## Check the log
 
-Use `Get-Content .\jarvis.log -Tail 30 -Wait` from the repository root. The log includes startup, exchanges, card and playback outcomes, failures, global foreground and keyboard focus events, and totals at Quit. Compare window and process IDs with the chat entry. Other programs and your own input also contribute events.
+After Quit, open `jarvis.log` in the checkout. Check `voice turn ended` for listening through the exchange and `card closed` for display through dismissal. Look for `foreground=0 focus=0` in both. A memo completes inside the voice turn. Each event includes the window and process IDs. The log keeps three older files.
+
+The right-click menu takes foreground on request. Jarvis logs menu events and includes them in the lifetime totals. Global hooks also see other programs and your own input. Use the event timestamps to distinguish those actions from Jarvis activity.
 
 Run `.\check.cmd` for the offline suite. The historical [speech](probes/speech/README.md) and [Grok Bot](probes/grok/README.md) probes remain separate. Some probe commands have live effects.
