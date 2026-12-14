@@ -1,0 +1,11 @@
+﻿2026-12-14T17:50:30.336057-03:00 hook installed global out-of-context hwnd=329300 exe=Discord.exe
+2026-12-14T17:50:30.792609-03:00 target=526090 renderer=2885912 pid=26920 pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest renderer_visible=0
+2026-12-14T17:50:31.118504-03:00 run=1/4 hwnd=329300 events=0
+2026-12-14T17:50:31.118504-03:00 before={"target":526090,"bounds":[-1770,345,-570,1009],"frame":[-1763,345,-577,1002],"normal":[-1770,345,-570,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":4132162,"visible_above":[9568946,329300,65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY1","screen":[-1920,250,0,1330],"primary":false,"dpi":96,"foreground":329300,"foreground_frame":[-1920,250,0,1282],"focus_root":329300,"hits":[329300,329300,329300,329300,329300,329300,329300,329300,329300]}
+2026-12-14T17:50:31.159921-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=True
+2026-12-14T17:50:31.312653-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test ad20bac1a9, reply ok'
+2026-12-14T17:50:31.521887-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T17:50:31.729609-03:00 heading='Grok Bot' visible sand-message='You jarvis test ad20bac1a9, reply ok' draft=empty
+2026-12-14T17:50:37.395132-03:00 reply=text body='ok' group='Grok Bot ok'
+2026-12-14T17:50:37.395132-03:00 after={"target":526090,"bounds":[-1770,345,-570,1009],"frame":[-1763,345,-577,1002],"normal":[-1770,345,-570,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":131728,"visible_above":[9568946,329300,65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY1","screen":[-1920,250,0,1330],"primary":false,"dpi":96,"foreground":329300,"foreground_frame":[-1920,250,0,1282],"focus_root":329300,"hits":[329300,329300,329300,329300,329300,329300,329300,329300,329300]}
+2026-12-14T17:50:39.424557-03:00 hook stopped events=0 hwnd=329300 exe=Discord.exe

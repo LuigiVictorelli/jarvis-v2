@@ -1,0 +1,26 @@
+2026-12-14T17:45:13.828471-03:00 ready app=26920 exe='Grok Bot.exe' default=render/multimedia name='Speakers (Realtek(R) Audio)' id={0.0.0.00000000}.{071a9f60-9deb-411f-895a-9a591c4cee9f}
+2026-12-14T17:45:13.833995-03:00 sample pid=0 session=0 endpoint=3.0828684e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=1
+2026-12-14T17:45:14.745829-03:00 sample pid=0 session=0 endpoint=3.1376663e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=46
+2026-12-14T17:45:15.657718-03:00 sample pid=0 session=0 endpoint=2.8489415e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=91
+2026-12-14T17:45:16.570882-03:00 sample pid=0 session=0 endpoint=3.0828666e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=136
+2026-12-14T17:45:17.485884-03:00 sample pid=0 session=0 endpoint=3.1376679e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=181
+2026-12-14T17:45:18.400659-03:00 sample pid=0 session=0 endpoint=2.848936e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=226
+2026-12-14T17:45:19.314070-03:00 sample pid=0 session=0 endpoint=3.0828717e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=271
+2026-12-14T17:45:20.230207-03:00 sample pid=0 session=0 endpoint=3.0577618e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=316
+2026-12-14T17:45:21.142052-03:00 sample pid=0 session=0 endpoint=0.98194408 other=0.98194408 volume=0 mute=0 master=0.580208 master_mute=0 n=361
+2026-12-14T17:45:22.055364-03:00 sample pid=0 session=0 endpoint=0.74447507 other=0.74447507 volume=0 mute=0 master=0.580208 master_mute=0 n=406
+2026-12-14T17:45:22.969305-03:00 sample pid=0 session=0 endpoint=0.50447989 other=0.50447989 volume=0 mute=0 master=0.580208 master_mute=0 n=451
+2026-12-14T17:45:23.882998-03:00 sample pid=0 session=0 endpoint=2.8489417e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=496
+2026-12-14T17:45:24.793848-03:00 sample pid=0 session=0 endpoint=0.45915821 other=0.45915821 volume=0 mute=0 master=0.580208 master_mute=0 n=541
+2026-12-14T17:45:25.710910-03:00 sample pid=0 session=0 endpoint=3.1795786e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=586
+2026-12-14T17:45:26.625980-03:00 sample pid=0 session=0 endpoint=2.8489344e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=631
+2026-12-14T17:45:27.539703-03:00 sample pid=0 session=0 endpoint=3.0828629e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=676
+2026-12-14T17:45:28.452764-03:00 sample pid=0 session=0 endpoint=3.1795782e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=721
+2026-12-14T17:45:29.365197-03:00 sample pid=0 session=0 endpoint=2.8489415e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=766
+2026-12-14T17:45:30.278550-03:00 sample pid=0 session=0 endpoint=0.25978926 other=0.25978926 volume=0 mute=0 master=0.580208 master_mute=0 n=811
+2026-12-14T17:45:31.192303-03:00 sample pid=0 session=0 endpoint=3.1795735e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=856
+2026-12-14T17:45:32.106189-03:00 sample pid=0 session=0 endpoint=2.965314e-09 other=5.9999999e-10 volume=0 mute=0 master=0.580208 master_mute=0 n=901
+2026-12-14T17:45:33.019244-03:00 sample pid=0 session=0 endpoint=0.063983776 other=0.063983776 volume=0 mute=0 master=0.580208 master_mute=0 n=946
+2026-12-14T17:45:33.932651-03:00 sample pid=0 session=0 endpoint=0.3415578 other=0.3415578 volume=0 mute=0 master=0.580208 master_mute=0 n=991
+2026-12-14T17:45:34.054518-03:00 sample pid=0 session=0 endpoint=0.7939409 other=0.7939409 volume=0 mute=0 master=0.580208 master_mute=0 n=997
+2026-12-14T17:45:34.054518-03:00 stopped samples=997 active=0 max_gap_ms=22.5

@@ -1,10 +1,60 @@
-# Sending to Grok Bot in the background
+# Sending to Grok Bot and reading replies
 
-## Minimized replies and playback
+## One delivery path across six window states
+
+On December 14, 2026, the same [reply probe](replies.py) completed four exchanges in each state. In every series it read two exact `ok` replies and played two new voice memos once each at 1x. Both global hooks recorded zero `EVENT_SYSTEM_FOREGROUND` events in all six passing series. All 24 before and after pairs matched.
+
+| Grok Bot window | Foreground | Runs and snapshots | Independent hook | Default output |
+| --- | --- | --- | --- | --- |
+| Restored with focus | Grok Bot | [4 exchanges](windows/front/runs.log) | [0 events](windows/front/witness.log) | [2 bursts](windows/front/audio.log) |
+| Restored, partly covered | Discord | [4 exchanges](windows/partial/runs.log) | [0 events](windows/partial/witness.log) | [2 bursts](windows/partial/audio.log) |
+| Restored, fully covered | T3 Code | [4 exchanges](windows/covered/runs.log) | [0 events](windows/covered/witness.log) | [2 bursts](windows/covered/audio.log) |
+| Maximized, fully covered | T3 Code | [4 exchanges](windows/maximized/runs.log) | [0 events](windows/maximized/witness.log) | [2 bursts](windows/maximized/audio.log) |
+| Minimized | T3 Code | [4 exchanges](windows/minimized/runs.log) | [0 events](windows/minimized/witness.log) | [2 bursts](windows/minimized/audio.log) |
+| Restored on DISPLAY1, fully covered | Discord | [4 exchanges](windows/secondary/runs.log) | [0 events](windows/secondary/witness.log) | [2 bursts](windows/secondary/audio.log) |
+
+### How delivery works
+
+[The sender](send.py) uses the same MSAA actions for visible and hidden renderers. It refreshes the accessibility tree by calling `accHitTest` at the center of the document's current screen rectangle. The old fixed point `(1, 1)` missed a covered document. An interior hit test revealed the pending selection without a second action. The new point follows negative screen coordinates and display scaling.
+
+Only the recorder inspects window state. Delivery takes no state argument and never moves, restores, raises or activates Grok Bot. The sender checks the active sidebar entry and exact heading before writing to the empty draft and again before submitting. It matches the new user row and classifies the following Grok Bot row by its controls. Only reads retry. Before Play, it rechecks the memo against the prompt and records its runtime ID. A new invocation uses fresh prompts and never resumes an earlier reply.
+
+### What the recordings establish
+
+[Window snapshots](window_state.py) bracket each exchange in `runs.log`. They include physical bounds, restore bounds, placement flags, min/max state, both immediate neighbors in z-order, visible windows above Grok, the foreground and keyboard focus root, and the monitor. All eight snapshots matched within each series.
+
+For non-minimized windows, nine inset points sample the visible frame. All nine hit the covering app in the fully covered series, whose foreground frame contained Grok's frame. In the partial series, Grok straddled the two monitors. Discord covered the left 222 pixels of Grok's frame on DISPLAY1. Three points hit Discord and six hit Grok on DISPLAY2.
+
+The restored, fully covered series started in another chat. The other five started with Grok Bot selected. Every exchange selected and verified Grok Bot before typing.
+
+DISPLAY1 spans x = -1920 to 0 at 96 DPI. Grok's entire secondary window was inside that display. DISPLAY2 reports 2560 by 1440 physical pixels at 120 DPI, equivalent to 2048 by 1152 logical pixels. Window arrangement happened outside the recordings. The covered, maximized, minimized and secondary recordings all began with a hidden renderer. No renderer preparation was needed.
+
+[The offline checks](../../tests/test_grok_proof.py) match each Play to one advancing slider, the return to idle and one burst on the default multimedia endpoint. The audio session belonged to Grok Bot.exe PID 22056, a child of window PID 26920. Other apps made sound too. The checks reject Grok signal outside the playback windows, including during the two-second tail. The meter establishes Windows mixer output. It cannot verify the spoken words or physical speaker output.
+
+### Excluded attempts
+
+- [Fixed refresh point](windows/fixed-point/runs.log) timed out on selection before any write. The document-center fix preceded all six passing series.
+- [First DISPLAY1 attempt](windows/interrupted/runs.log) stopped during the first memo. [Both hooks](windows/interrupted/witness.log) caught Discord losing focus to T3 Code at tick 299911687. The [meter](windows/interrupted/audio.log) stopped before playback ended. The next run used fresh prompts.
+- [Second DISPLAY1 attempt](windows/neighbor/runs.log) stopped after one text exchange. The next window handle changed from 4132162 to 131728. The [witness](windows/neighbor/witness.log) saw zero foreground events. The third series passed with the same strict comparison.
+
+### Repeat one series
+
+Run `check.cmd` from the repository root to verify the saved evidence offline. The command below sends **four real prompts to Grok Bot**. Leave the signed-in window in the state to test with an empty Grok Bot draft. Leave the desktop untouched during recording. Use a fresh directory for each series.
+
+```powershell
+$out = Join-Path $env:TEMP ("grok-replies-" + [guid]::NewGuid())
+powershell.exe -NoProfile -File probes/grok/observe.ps1 -ReplyDirectory $out |
+    Set-Content -LiteralPath "$out-witness.log" -Encoding UTF8
+$code = $LASTEXITCODE
+Move-Item -LiteralPath "$out-witness.log" -Destination "$out/witness.log"
+if ($code) { throw "Probe failed. Check $out before running again." }
+```
+
+## Earlier minimized replies and playback
 
 On December 14, 2026, Grok Bot 1.11.2.0 returned five text replies and five voice memos in one [ten-prompt run](replies/runs.log). Each text body was exactly `ok`. Each memo played once in Grok Bot at 1x. Discord stayed in front. The sender and [independent recorder](replies/witness.log) both recorded zero `EVENT_SYSTEM_FOREGROUND` events. A separate pilot memo preceded the series.
 
-The [probe](replies.py) checks `IsIconic` before actions and while polling. It refreshes the hidden renderer with MSAA hit tests. It waits for the pinned chat to go idle and matches the final two transcript rows to the exact new prompt and Grok Bot. The requested format does not select the reply type.
+The original probe in commit `f163384` checked `IsIconic` before actions and while polling. It refreshes the hidden renderer with MSAA hit tests. It waits for the pinned chat to go idle and matches the final two transcript rows to the exact new prompt and Grok Bot. The requested format does not select the reply type.
 
 - A text reply has a `sand-message` group. The probe reads the body with UI Automation TextPattern and checks the entire group name against the author and body. This covers plain text with one body node. It rejects ambiguous layouts.
 - A memo has a separate `Grok Bot voice memo` group. The probe rechecks its identity and calls the scoped Play button's MSAA default action once. Only reads can retry. One slider read expired in run 6. The next read saw Play again with the slider gone.
@@ -24,20 +74,6 @@ The [Core Audio recorder](audio_meter.py) sampled the default multimedia render 
 All 561 positive Grok samples fell in five continuous bursts. Each began within 200 ms of the first Pause reading and ended within 200 ms of Play returning. The recorder logged every positive sample and periodic silence across 3,674 polls. The longest polling gap was 55.9 ms. This establishes output at the Windows mixer. Physical headset output and spoken content were outside the test.
 
 The verifier counts even faint tails when checking for replays. To reject near-silence, it also requires at least half of each burst's samples to reach 1% of full scale during playback. The five Grok session peaks ranged from 40% to 51%. The recorder recognizes the app and its direct children with the same executable name.
-
-### Repeat the reply test
-
-Run `check.cmd` to verify the committed logs offline. For ten new live prompts, minimize the signed-in Grok Bot window with its draft empty. Keep another application in front and leave the PC untouched. Run this from the repository root with a fresh output path.
-
-```powershell
-$out = Join-Path $env:TEMP ("grok-replies-" + [guid]::NewGuid())
-powershell.exe -NoProfile -File probes/grok/observe.ps1 -ReplyDirectory $out |
-    Set-Content -LiteralPath "$out-witness.log" -Encoding UTF8
-if ($LASTEXITCODE) { throw "Probe failed. Check $out and $out-witness.log" }
-Move-Item -LiteralPath "$out-witness.log" -Destination "$out/witness.log"
-```
-
-The run writes `runs.log`, `audio.log` and `witness.log`. Each invocation uses new prompt IDs. It never resumes or replays a previous memo.
 
 ## Background sends
 
@@ -64,25 +100,7 @@ Both screenshots are `PrintWindow` crops taken after recording. I restored Grok 
 
 Run `check.cmd` to verify the saved records offline. For a live run, use a signed-in app with an empty Grok Bot draft. Leave the same unrelated window in front and do not interact with the chat during recording. Use new log paths each time.
 
-For covered mode, fit the entire restored Grok Bot window behind the foreground app. If Chromium hides the renderer, run this setup from the repository root before recording. The pilot started minimized. The [setup replay](covered/replay.log) started restored and ran the snippet below. It sends no prompts.
-
-```powershell
-@'
-import time
-from probes.grok.send import BOT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, bounds, process, user
-
-user.SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
-h = user.FindWindowW("Chrome_WidgetWin_1", BOT)
-if process(h) != "Grok Bot.exe" or h == user.GetForegroundWindow() or user.IsIconic(h) or user.IsZoomed(h):
-    raise SystemExit("Start with Grok Bot restored behind the foreground app")
-left, top, right, bottom = bounds(h)
-user.ShowWindow(h, 7)
-time.sleep(0.65)
-user.SendMessageW(h, 5, 0, (right - left) | ((bottom - top) << 16))
-time.sleep(0.4)
-user.ShowWindow(h, 4)
-'@ | uv run --locked python -
-```
+For covered mode, fit the entire restored Grok Bot window behind the foreground app. The current sender refreshes hidden renderers without setup.
 
 **Each command below sends 20 real prompts to Grok Bot.** Run the first with Grok Bot fully covered. After it finishes, minimize Grok Bot before running the second.
 
@@ -114,7 +132,7 @@ During the passing series, I also read the active heading and recent test messag
 
 Run `check.cmd` to [verify the saved logs](../../tests/test_grok_proof.py) offline. CI runs the same check. It sends no messages.
 
-For a live run, leave the signed-in Grok Bot window restored behind another app. Keep a narrow edge visible. In a selection-only trial, Chromium hid its renderer when another window fully covered Grok. The heading still read Renfield after a switch to Grok Bot. Exposing an edge refreshed the heading without another selection. The probe stops if it detects a hidden renderer, a minimized or maximized window, or a foreground change.
+For a live run, leave the signed-in Grok Bot window restored behind another app. Keep a narrow edge visible. In a selection-only trial, Chromium hid its renderer when another window fully covered Grok. The heading still read Renfield after a switch to Grok Bot. Exposing an edge refreshed the heading without another selection. This older series required a visible renderer. The current switch probe still checks for a restored window and rejects foreground changes.
 
 **This command sends 20 real prompts to Grok Bot.** Run it from the repository root with fresh log paths. Keep the same foreground window throughout. Do not change chats or edit the composer during the test.
 
@@ -163,7 +181,7 @@ The logs use UTF-8. The failure excerpts use repository-relative paths in stack 
 
 ## What worked
 
-The probe gets `IUIAutomationLegacyIAccessiblePattern` from each UIA element. It calls `DoDefaultAction` on the sidebar entry, `SetValue` on **Prompt**, then `DoDefaultAction` on **Send message**. It uses the standard Value pattern only to read the draft. The [initial sidebar trial](select-legacy.log) shows the legacy method. The pilot wrapper logged “Invoke” before dispatching either method.
+The original probe got `IUIAutomationLegacyIAccessiblePattern` from each UIA element. It calls `DoDefaultAction` on the sidebar entry, `SetValue` on **Prompt**, then `DoDefaultAction` on **Send message**. It uses the standard Value pattern only to read the draft. The [initial sidebar trial](select-legacy.log) shows the legacy method. The pilot wrapper logged “Invoke” before dispatching either method.
 
 The probe waits for one idle **Grok Bot, Main Bot** button, allowing the **Unread activity** suffix. It checks the exact conversation heading before writing and again before submitting. It requires an empty draft, a new prompt ID, exact composer readback, and a visible `sand-message` named `You <prompt>` in a user row. It checks that the composer cleared.
 

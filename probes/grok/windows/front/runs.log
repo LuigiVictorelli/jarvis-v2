@@ -1,0 +1,84 @@
+﻿2026-12-14T17:48:20.876884-03:00 hook installed global out-of-context hwnd=526090 exe=Grok Bot.exe
+2026-12-14T17:48:21.406835-03:00 target=526090 renderer=2885912 pid=26920 pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest renderer_visible=1
+2026-12-14T17:48:21.844424-03:00 run=1/4 hwnd=526090 events=0
+2026-12-14T17:48:21.844424-03:00 before={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:21.893004-03:00 DoDefaultAction 'Grok Bot, Main Bot' selected_before=True
+2026-12-14T17:48:22.074378-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 07494d7480, reply ok'
+2026-12-14T17:48:22.182663-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T17:48:22.412950-03:00 heading='Grok Bot' visible sand-message='You jarvis test 07494d7480, reply ok' draft=empty
+2026-12-14T17:48:25.804244-03:00 reply=text body='ok' group='Grok Bot ok'
+2026-12-14T17:48:25.804244-03:00 after={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:25.804244-03:00 complete=1
+2026-12-14T17:48:25.804244-03:00 run=2/4 hwnd=526090 events=0
+2026-12-14T17:48:25.804244-03:00 before={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:25.852945-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=True
+2026-12-14T17:48:26.033951-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test b6a088d4b1, reply with a voice memo saying testing one two three'
+2026-12-14T17:48:26.142504-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T17:48:26.367420-03:00 heading='Grok Bot' visible sand-message='You jarvis test b6a088d4b1, reply with a voice memo saying testing one two three' draft=empty
+2026-12-14T17:48:33.286299-03:00 reply=voice group='Grok Bot voice memo' id=(42, 2885912, 4, 4, 1, 318994)
+2026-12-14T17:48:33.385684-03:00 DoDefaultAction 'Play voice memo' speed=1x
+2026-12-14T17:48:33.705302-03:00 player='Pause voice memo' position_ms=0 duration_ms=1968
+2026-12-14T17:48:33.827668-03:00 player='Pause voice memo' position_ms=14 duration_ms=1968
+2026-12-14T17:48:33.943115-03:00 player='Pause voice memo' position_ms=116 duration_ms=1968
+2026-12-14T17:48:34.020140-03:00 player='Pause voice memo' position_ms=224 duration_ms=1968
+2026-12-14T17:48:34.137228-03:00 player='Pause voice memo' position_ms=327 duration_ms=1968
+2026-12-14T17:48:34.254452-03:00 player='Pause voice memo' position_ms=433 duration_ms=1968
+2026-12-14T17:48:34.334343-03:00 player='Pause voice memo' position_ms=536 duration_ms=1968
+2026-12-14T17:48:34.452343-03:00 player='Pause voice memo' position_ms=640 duration_ms=1968
+2026-12-14T17:48:34.568606-03:00 player='Pause voice memo' position_ms=746 duration_ms=1968
+2026-12-14T17:48:34.649291-03:00 player='Pause voice memo' position_ms=848 duration_ms=1968
+2026-12-14T17:48:34.766836-03:00 player='Pause voice memo' position_ms=953 duration_ms=1968
+2026-12-14T17:48:34.887364-03:00 player='Pause voice memo' position_ms=1058 duration_ms=1968
+2026-12-14T17:48:34.966564-03:00 player='Pause voice memo' position_ms=1162 duration_ms=1968
+2026-12-14T17:48:35.085370-03:00 player='Pause voice memo' position_ms=1266 duration_ms=1968
+2026-12-14T17:48:35.164500-03:00 player='Pause voice memo' position_ms=1370 duration_ms=1968
+2026-12-14T17:48:35.283146-03:00 player='Pause voice memo' position_ms=1474 duration_ms=1968
+2026-12-14T17:48:35.400197-03:00 player='Pause voice memo' position_ms=1578 duration_ms=1968
+2026-12-14T17:48:35.481557-03:00 player='Pause voice memo' position_ms=1683 duration_ms=1968
+2026-12-14T17:48:35.609416-03:00 player='Pause voice memo' position_ms=1788 duration_ms=1968
+2026-12-14T17:48:35.690136-03:00 player='Pause voice memo' position_ms=1891 duration_ms=1968
+2026-12-14T17:48:35.775865-03:00 player='Play voice memo' slider=absent
+2026-12-14T17:48:35.776862-03:00 after={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:35.776862-03:00 complete=2
+2026-12-14T17:48:35.776862-03:00 run=3/4 hwnd=526090 events=0
+2026-12-14T17:48:35.776862-03:00 before={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:35.861798-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=True
+2026-12-14T17:48:36.154536-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 65bb803496, reply ok'
+2026-12-14T17:48:36.282516-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T17:48:36.512241-03:00 heading='Grok Bot' visible sand-message='You jarvis test 65bb803496, reply ok' draft=empty
+2026-12-14T17:48:39.491166-03:00 reply=text body='ok' group='Grok Bot ok'
+2026-12-14T17:48:39.491166-03:00 after={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:39.491166-03:00 complete=3
+2026-12-14T17:48:39.491166-03:00 run=4/4 hwnd=526090 events=0
+2026-12-14T17:48:39.492170-03:00 before={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:39.546659-03:00 DoDefaultAction 'Grok Bot, Main Bot, Unread activity' selected_before=True
+2026-12-14T17:48:39.736625-03:00 heading='Grok Bot' current=page draft=empty prior_match=false SetValue 'jarvis test 348d9b4221, reply with a voice memo saying testing one two three'
+2026-12-14T17:48:39.853904-03:00 readback=exact DoDefaultAction 'Send message'
+2026-12-14T17:48:40.076378-03:00 heading='Grok Bot' visible sand-message='You jarvis test 348d9b4221, reply with a voice memo saying testing one two three' draft=empty
+2026-12-14T17:48:47.025077-03:00 reply=voice group='Grok Bot voice memo' id=(42, 2885912, 4, 4, 1, 319567)
+2026-12-14T17:48:47.122089-03:00 DoDefaultAction 'Play voice memo' speed=1x
+2026-12-14T17:48:47.823960-03:00 player='Pause voice memo' position_ms=0 duration_ms=1968
+2026-12-14T17:48:47.943986-03:00 player='Pause voice memo' position_ms=22 duration_ms=1968
+2026-12-14T17:48:48.099392-03:00 player='Pause voice memo' position_ms=127 duration_ms=1968
+2026-12-14T17:48:48.138124-03:00 player='Pause voice memo' position_ms=230 duration_ms=1968
+2026-12-14T17:48:48.255357-03:00 player='Pause voice memo' position_ms=336 duration_ms=1968
+2026-12-14T17:48:48.372164-03:00 player='Pause voice memo' position_ms=440 duration_ms=1968
+2026-12-14T17:48:48.449710-03:00 player='Pause voice memo' position_ms=544 duration_ms=1968
+2026-12-14T17:48:48.566152-03:00 player='Pause voice memo' position_ms=650 duration_ms=1968
+2026-12-14T17:48:48.684039-03:00 player='Pause voice memo' position_ms=753 duration_ms=1968
+2026-12-14T17:48:48.761350-03:00 player='Pause voice memo' position_ms=857 duration_ms=1968
+2026-12-14T17:48:48.878645-03:00 player='Pause voice memo' position_ms=961 duration_ms=1968
+2026-12-14T17:48:48.996229-03:00 player='Pause voice memo' position_ms=1066 duration_ms=1968
+2026-12-14T17:48:49.074095-03:00 player='Pause voice memo' position_ms=1169 duration_ms=1968
+2026-12-14T17:48:49.191793-03:00 player='Pause voice memo' position_ms=1272 duration_ms=1968
+2026-12-14T17:48:49.306823-03:00 player='Pause voice memo' position_ms=1374 duration_ms=1968
+2026-12-14T17:48:49.386005-03:00 player='Pause voice memo' position_ms=1477 duration_ms=1968
+2026-12-14T17:48:49.503930-03:00 player='Pause voice memo' position_ms=1580 duration_ms=1968
+2026-12-14T17:48:49.621519-03:00 player='Pause voice memo' position_ms=1685 duration_ms=1968
+2026-12-14T17:48:49.700489-03:00 player='Pause voice memo' position_ms=1789 duration_ms=1968
+2026-12-14T17:48:49.818746-03:00 player='Pause voice memo' position_ms=1893 duration_ms=1968
+2026-12-14T17:48:49.857567-03:00 player='Play voice memo' slider=absent
+2026-12-14T17:48:49.858725-03:00 after={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":14026964,"visible_above":[65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":526090,"foreground_frame":[329,49,2096,1001],"focus_root":526090,"hits":[526090,526090,526090,526090,526090,526090,526090,526090,526090]}
+2026-12-14T17:48:49.858725-03:00 complete=4
+2026-12-14T17:48:53.892008-03:00 hook stopped events=0 hwnd=526090 exe=Grok Bot.exe
+2026-12-14T17:48:53.892513-03:00 PASS runs=4 text=2 voice=2 events=0
