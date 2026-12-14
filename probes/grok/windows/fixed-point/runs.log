@@ -1,0 +1,6 @@
+﻿2026-12-14T17:45:12.862467-03:00 hook installed global out-of-context hwnd=9568946 exe=T3 Code (Beta).exe
+2026-12-14T17:45:13.389455-03:00 target=526090 renderer=2885912 pid=26920 pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest renderer_visible=0
+2026-12-14T17:45:13.908419-03:00 run=1/4 hwnd=9568946 events=0
+2026-12-14T17:45:13.908419-03:00 before={"target":526090,"bounds":[321,49,2104,1009],"frame":[329,49,2096,1001],"normal":[321,49,2104,1009],"show":1,"flags":0,"minimized":false,"maximized":false,"previous":592044,"next":131728,"visible_above":[9568946,65838,1182630,1377684],"monitor":"\\\\.\\DISPLAY2","screen":[0,0,2560,1440],"primary":true,"dpi":120,"foreground":9568946,"foreground_frame":[0,0,2560,1380],"focus_root":9568946,"hits":[9568946,9568946,9568946,9568946,9568946,9568946,9568946,9568946,9568946]}
+2026-12-14T17:45:13.948235-03:00 DoDefaultAction 'Grok Bot, Main Bot' selected_before=False
+2026-12-14T17:45:36.064200-03:00 hook stopped events=0 hwnd=9568946 exe=T3 Code (Beta).exe

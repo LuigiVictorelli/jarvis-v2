@@ -1,4 +1,5 @@
 import itertools
+import json
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -7,6 +8,8 @@ import pytest
 
 GROK = Path(__file__).parents[1] / "probes" / "grok"
 SERIES = ["switch", "covered", "minimized"]
+STATES = ["front", "partial", "covered", "maximized", "minimized", "secondary"]
+MATRIX = [f"windows/{state}" for state in STATES]
 
 
 @pytest.mark.parametrize("series", SERIES)
@@ -47,7 +50,7 @@ def test_switch_deliveries(series):
     assert log.rstrip().endswith("PASS runs=20 events=0")
 
 
-@pytest.mark.parametrize("series", [*SERIES, "replies"])
+@pytest.mark.parametrize("series", [*SERIES, "replies", *MATRIX])
 def test_continuous_foreground_coverage(series):
     proof = GROK / series
     sender = (proof / "runs.log").read_text(encoding="utf-8-sig").splitlines()
@@ -55,7 +58,7 @@ def test_continuous_foreground_coverage(series):
     (hwnd,) = set(re.findall(r"hwnd=(\d+)", "\n".join(sender + witness)))
     assert hwnd != "0"
     (target,) = re.findall(r"target=(\d+)", sender[1])
-    assert target != hwnd
+    assert (target == hwnd) == (series == "windows/front")
 
     def times(lines):
         assert "hook installed global out-of-context" in lines[0]
@@ -74,18 +77,87 @@ def timestamp(line):
     return datetime.fromisoformat(line.split()[0])
 
 
-def test_minimized_replies():
-    proof = GROK / "replies"
+def test_distinct_exchanges():
+    records = "\n".join(
+        (GROK / series / "runs.log").read_text(encoding="utf-8-sig")
+        for series in MATRIX
+    )
+    prompts = re.findall(r"SetValue 'jarvis test ([0-9a-f]{10}),", records)
+    memos = re.findall(r"reply=voice group='Grok Bot voice memo' id=(.+)", records)
+    assert len(prompts) == len(set(prompts)) == 24
+    assert len(memos) == len(set(memos)) == 12
+    assert records.count("DoDefaultAction 'Play voice memo'") == len(memos)
+    interrupted = (GROK / "windows/interrupted/runs.log").read_text(
+        encoding="utf-8-sig"
+    )
+    (previous,) = re.findall(
+        r"reply=voice group='Grok Bot voice memo' id=(.+)", interrupted
+    )
+    assert previous not in memos
+
+
+def check_window(state, sender, run):
+    (before,) = re.findall(r"(?m)^\S+ before=(.+)", run)
+    (after,) = re.findall(r"(?m)^\S+ after=(.+)", run)
+    assert run.index("before=") < run.index("DoDefaultAction ") < run.index("SetValue ")
+    assert run.index("reply=") < run.index("after=") < run.index("complete=")
+    window = json.loads(before)
+    assert window == json.loads(after)
+    assert {"bounds", "normal", "flags", "previous", "next"} <= window.keys()
+    for box in (window["bounds"], window["normal"]):
+        left, top, right, bottom = box
+        assert left < right and top < bottom
+    target = window["target"]
+    front = window["foreground"]
+    assert f"target={target} " in sender
+    assert f"hwnd={front} " in run
+    assert window["focus_root"] == front
+    assert window["minimized"] == (state == "minimized")
+    assert window["maximized"] == (state == "maximized")
+    assert window["show"] == {"maximized": 3, "minimized": 2}.get(state, 1)
+    assert (front in window["visible_above"]) == (state != "front")
+    if state == "minimized":
+        return
+    hits = window["hits"]
+    assert len(hits) == 9
+    if state == "front":
+        assert front == target and set(hits) == {target}
+    elif state == "partial":
+        assert set(hits) == {front, target}
+    else:
+        assert set(hits) == {front}
+        left, top, right, bottom = window["foreground_frame"]
+        x1, y1, x2, y2 = window["frame"]
+        assert left <= x1 < x2 <= right and top <= y1 < y2 <= bottom
+    if state == "secondary":
+        assert not window["primary"] and window["monitor"] == r"\\.\DISPLAY1"
+        left, top, right, bottom = window["screen"]
+        assert (left, right, bottom - top) == (-1920, 0, 1080)
+        x1, y1, x2, y2 = window["bounds"]
+        assert left <= x1 < x2 <= right and top <= y1 < y2 <= bottom
+    else:
+        assert window["primary"] and window["monitor"] == r"\\.\DISPLAY2"
+
+
+@pytest.mark.parametrize("series", ["replies", *MATRIX])
+def test_replies(series):
+    proof = GROK / series
+    count = 10 if series == "replies" else 4
     sender = (proof / "runs.log").read_text(encoding="utf-8-sig")
     runs = re.split(r"(?m)^(?=\S+ run=)", sender)[1:]
-    assert len(runs) == 10
+    assert len(runs) == count
     prompts = set()
     memos = set()
     windows = []
     for n, run in enumerate(runs, 1):
-        assert f"run={n}/10 " in run
-        assert "events=0 minimized=true IsIconic=1" in run.splitlines()[0]
-        assert f"complete={n} minimized=true IsIconic=1" in run
+        assert f"run={n}/{count} " in run
+        assert "events=0" in run.splitlines()[0]
+        assert f"complete={n}" in run
+        if series == "replies":
+            assert "events=0 minimized=true IsIconic=1" in run.splitlines()[0]
+            assert f"complete={n} minimized=true IsIconic=1" in run
+        else:
+            check_window(proof.name, sender, run)
         assert run.count("SetValue ") == run.count("readback=exact ") == 1
         (prompt,) = re.findall(
             r"heading='Grok Bot' current=page draft=empty prior_match=false SetValue '(jarvis test [0-9a-f]+, [^']+)'",
@@ -94,9 +166,12 @@ def test_minimized_replies():
         assert prompt not in prompts
         prompts.add(prompt)
         assert run.count("reply=") == 1
-        assert run.index(
-            f"visible sand-message='You {prompt}' draft=empty"
-        ) < run.index("reply=")
+        assert (
+            run.index("SetValue ")
+            < run.index("readback=exact DoDefaultAction 'Send message'")
+            < run.index(f"visible sand-message='You {prompt}' draft=empty")
+            < run.index("reply=")
+        )
         if n % 2:
             assert prompt.endswith(", reply ok")
             assert "reply=text body='ok' group='Grok Bot ok'" in run
@@ -104,13 +179,15 @@ def test_minimized_replies():
             continue
         assert prompt.endswith(", reply with a voice memo saying testing one two three")
         (memo,) = re.findall(r"reply=voice group='Grok Bot voice memo' id=(.+)", run)
+        if series != "replies":
+            assert run.index("slider=absent") < run.index("after=")
         assert memo not in memos
         memos.add(memo)
         (play,) = re.findall(
             r"(?m)^(\S+) DoDefaultAction 'Play voice memo' speed=1x", run
         )
         (end,) = re.findall(
-            r"(?m)^(\S+) player='Play voice memo' slider=absent minimized=true IsIconic=1",
+            r"(?m)^(\S+) player='Play voice memo' slider=absent",
             run,
         )
         samples = re.findall(
@@ -126,7 +203,9 @@ def test_minimized_replies():
         assert timestamp(play) < start < timestamp(samples[-1][0]) < finish
         assert duration <= (finish - start).total_seconds() * 1000 < duration + 250
         windows.append((start, finish))
-    assert sender.rstrip().endswith("PASS runs=10 text=5 voice=5 events=0")
+    assert sender.rstrip().endswith(
+        f"PASS runs={count} text={count // 2} voice={count // 2} events=0"
+    )
     check_audio(proof, sender, windows)
 
 

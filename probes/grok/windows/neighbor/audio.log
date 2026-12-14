@@ -1,0 +1,11 @@
+2026-12-14T17:50:31.021986-03:00 ready app=26920 exe='Grok Bot.exe' default=render/multimedia name='Speakers (Realtek(R) Audio)' id={0.0.0.00000000}.{071a9f60-9deb-411f-895a-9a591c4cee9f}
+2026-12-14T17:50:31.034049-03:00 child pid=22056 parent=26920 exe='Grok Bot.exe'
+2026-12-14T17:50:31.034553-03:00 sample pid=22056 session=0 endpoint=2.8969374e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=1
+2026-12-14T17:50:31.937195-03:00 sample pid=22056 session=0 endpoint=3.0431995e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=46
+2026-12-14T17:50:32.856634-03:00 sample pid=22056 session=0 endpoint=3.5604357e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=91
+2026-12-14T17:50:33.771197-03:00 sample pid=22056 session=0 endpoint=2.8969354e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=136
+2026-12-14T17:50:34.683356-03:00 sample pid=22056 session=0 endpoint=3.0431977e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=181
+2026-12-14T17:50:35.598715-03:00 sample pid=22056 session=0 endpoint=3.5604308e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=226
+2026-12-14T17:50:36.510872-03:00 sample pid=22056 session=0 endpoint=2.8969325e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=271
+2026-12-14T17:50:37.406547-03:00 sample pid=22056 session=0 endpoint=3.0431961e-09 other=5.9999999e-10 volume=1 mute=0 master=0.580208 master_mute=0 n=315
+2026-12-14T17:50:37.406547-03:00 stopped samples=315 active=0 max_gap_ms=28.1
