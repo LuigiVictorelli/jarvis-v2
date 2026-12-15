@@ -12,9 +12,9 @@ using namespace D2D1;
 using namespace winrt;
 
 constexpr float MaxReplyHeight = 208; // DIPs
-constexpr float Width = 504, Height = MaxReplyHeight + 206;
-constexpr float Left = 110, Right = Width - 44, Baseline = Height - 78;
-constexpr float Line = 26, WaveX = Left - 2, WaveY = Height - 39;
+constexpr float Width = 456, Height = MaxReplyHeight + 206;
+constexpr float Left = 56, Right = Width - 50, Baseline = Height - 88;
+constexpr float Line = 26, WaveX = Left - 2, WaveY = Height - 52;
 constexpr float Pi = 3.14159265f;
 enum Phase { Listening, Heard, Sending, Waiting, Playing, Other };
 
@@ -42,7 +42,7 @@ struct Reply {
     float height = 0;
     float visible() const { return std::min(MaxReplyHeight, height); }
     float travel() const { return height - visible(); }
-    float marginTop() const { return layout ? Baseline - visible() - 52 : Height - 92; }
+    float marginTop() const { return layout ? Baseline - visible() - 52 : Height - 104; }
 };
 
 struct Scene {
@@ -110,7 +110,8 @@ struct Scene {
 
     bool wheel(float x, float y, int delta) noexcept {
         float visibleTop = std::max(Baseline - reply.visible(), top(lastFrame));
-        if (reply.travel() <= 0 || x < Left || x >= Right || y < visibleTop || y >= Baseline) return false;
+        if (reply.travel() <= 0 || x < Left - 6 || x >= Right + 22 || y < visibleTop || y >= Baseline)
+            return false;
         requested = std::clamp(requested - delta * Line * 3 / WHEEL_DELTA, 0.f, reply.travel());
         return true;
     }
