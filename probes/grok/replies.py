@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -19,6 +20,7 @@ else:
 
 PLAY = "Play voice memo"
 PAUSE = "Pause voice memo"
+logger = logging.getLogger(__name__)
 
 
 class TextReply(NamedTuple):
@@ -135,6 +137,15 @@ def stable_text(root, recorder, prompt, bot=BOT, *, result=None, previous=()):
     return result
 
 
+class _MemoSample(NamedTuple):
+    position_ms: float
+    duration_ms: float
+
+    @property
+    def advancing(self):
+        return self.position_ms > 0
+
+
 def play(root, recorder, group, prompt, bot=BOT, *, previous=()):
     buttons = controls(group, uia.UIA_ButtonControlTypeId)
     (button,) = [b for b in buttons if b.CurrentName == PLAY]
@@ -152,17 +163,21 @@ def play(root, recorder, group, prompt, bot=BOT, *, previous=()):
         raise RuntimeError("Player state changed")
     recorder.check()
     log(f"DoDefaultAction {PLAY!r} speed=1x")
+    logger.info("memo play speed=1x")
+    play_time = time.monotonic()
     action.DoDefaultAction()
 
-    last: tuple[float, float] | None = None
+    last: _MemoSample | None = None
 
     def progress():
         nonlocal last
         state = button.CurrentName
         sliders = controls(group, uia.UIA_SliderControlTypeId)
         if state == PLAY and not sliders and last:
-            position, length = last
-            if position <= 0 or length - position > 250:
+            logger.info(
+                "memo idle elapsed_ms=%.0f", (time.monotonic() - play_time) * 1000
+            )
+            if not last.advancing or last.duration_ms - last.position_ms > 250:
                 raise RuntimeError("Playback stopped early")
             return True
         if state != PAUSE or not sliders:
@@ -173,24 +188,33 @@ def play(root, recorder, group, prompt, bot=BOT, *, previous=()):
         value = slider.GetCurrentPattern(uia.UIA_RangeValuePatternId).QueryInterface(
             uia.IUIAutomationRangeValuePattern
         )
-        sample = value.CurrentValue, value.CurrentMaximum
-        position, length = sample
-        if length <= 0:
+        sample = _MemoSample(value.CurrentValue, value.CurrentMaximum)
+        if sample == last:
             return False
-        if not last and position > 250:
+        position, length = sample
+        logger.info(
+            "memo elapsed_ms=%.0f position_ms=%s duration_ms=%s",
+            (time.monotonic() - play_time) * 1000,
+            position,
+            length,
+        )
+        if last and last.advancing:
+            if position < last.position_ms or length != last.duration_ms:
+                raise RuntimeError("Memo reset or changed")
+        elif length <= 0:
+            return False
+        elif not 0 <= position <= 250:
             raise RuntimeError("Missed start of memo")
-        if last and (position < last[0] or length != last[1]):
-            raise RuntimeError("Memo reset or changed")
-        if sample != last:
-            log(f"player={state!r} position_ms={position:g} duration_ms={length:g}")
-            last = sample
+        log(f"player={state!r} position_ms={position:g} duration_ms={length:g}")
+        last = sample
         return False
 
     def started():
         progress()
-        return last
+        if last and last.advancing:
+            return last.duration_ms
 
-    _, duration_ms = wait_for(recorder, started, "playback start", interval=0.035)
+    duration_ms = wait_for(recorder, started, "playback start", interval=0.035)
     wait_for(
         recorder,
         progress,
