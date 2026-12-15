@@ -30,6 +30,16 @@ def test_safe_mode_refuses_before_chat_access(phrase):
     voice.route(phrase, True, None, None)
 
 
+def test_only_ignored_speech_logs_the_transcript(caplog):
+    caplog.set_level(logging.INFO)
+    voice.route("Blue sky, please.", True, None, None)
+    voice.route("Grok Bot, canceled request, never mind.", True, None, None)
+    voice.route("Renfield, refused request.", True, None, None)
+    assert "Blue sky, please." in caplog.text
+    assert "canceled request" not in caplog.text
+    assert "refused request" not in caplog.text
+
+
 def test_audio_overrun_discards_partial_turn_through_silence():
     samples = iter([1, 2, 3] + [0] * 94 + [4] + [0] * 94)
 
@@ -154,6 +164,9 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
 
     def transcribe(audio):
         timeline.append("transcribe")
+        foreground = user.SetWinEventHook.call_args_list[0].args[3]
+        foreground(10, c.EVENT_SYSTEM_FOREGROUND, 200, 0, 0, 4, 123)
+        focus(200)
         return "Grok Bot, private request.", 0
 
     worker = Mock(transcribe=transcribe)
@@ -204,8 +217,8 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
         in caplog.messages
     )
     assert caplog.text.count("classification=allowed_grok_focus") == 2
-    assert "outside menu foreground=0 focus=2" in caplog.messages
-    assert "totals foreground=0 focus=2" in caplog.messages
+    assert "outside menu foreground=2 focus=4" in caplog.messages
+    assert "totals foreground=2 focus=4" in caplog.messages
     user.SetForegroundWindow.assert_not_called()
     assert timeline == [
         (5, "Starting", None),
