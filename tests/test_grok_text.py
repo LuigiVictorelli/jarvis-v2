@@ -36,7 +36,8 @@ def chat(monkeypatch):
         BOT=BOT,
         MAIN="Grok Bot, Main Bot",
         selected=lambda root, name: root.selected == name,
-        ready_entry=lambda root: root.idle,
+        ready_entry=lambda root, name: root.idle and root.selected == name,
+        message_id=lambda group: group.identity,
         controls=getattr,
         uia=uia,
         log=None,
@@ -144,9 +145,34 @@ def test_voice_memo_keeps_its_identity(chat):
     assert chat.reply(chat, PROMPT) is memo
 
 
+@pytest.mark.parametrize(
+    "answer", [message("old", "old"), element("Grok Bot voice memo", "player")]
+)
+def test_repeated_turn_never_displays_or_plays_the_previous_answer(chat, answer):
+    chat.groups.append(answer)
+    chat.groups[1].identity = (42, 7)
+    previous = {(42, 7)}
+    assert chat.reply(chat, PROMPT, previous=previous) is None
+    chat.groups[1].identity = (42, 8)
+    assert chat.reply(chat, PROMPT, previous=previous) is not None
+
+
 def test_read_only_latest_still_requires_a_grok_bot_reply_to_the_user(chat):
     chat.groups.append(message("Rain falls. Mist rises.", "Rain falls.\nMist rises."))
     assert chat.reply(chat, None).body == "Rain falls.\nMist rises."
     assert chat.reply(chat, "a different prompt") is None
     chat.groups[1].CurrentName = "Other bot text"
     assert chat.reply(chat, None) is None
+
+
+def test_named_chat_requires_matching_author_and_selection(chat):
+    chat.selected = "Renfield (old)"
+    chat.groups[2] = element("Renfield (old) 12:02", ROW)
+    group = element("Renfield (old) ok")
+    group.fields = [element("Renfield (old)"), element("ok", text="ok")]
+    chat.groups.append(group)
+    with pytest.raises(RuntimeError):
+        chat.reply(chat, PROMPT, "Renfield")
+    assert chat.reply(chat, PROMPT, "Renfield (old)").body == "ok"
+    group.fields[0] = element("Renfield")
+    assert chat.reply(chat, PROMPT, "Renfield (old)") is None

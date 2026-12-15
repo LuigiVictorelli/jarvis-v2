@@ -62,16 +62,31 @@ def process(hwnd):
         kernel.CloseHandle(w.HANDLE(handle))
 
 
-class Recorder:
+class Guard:
+    state = None
+    window: tuple[int, int, int] | None = None
+    document = None
+
+    def __init__(self):
+        self.start = user.GetForegroundWindow()
+
+    def check(self):
+        if self.window:
+            hwnd, renderer, pid = self.window
+            if not pid or process_id(hwnd) != pid or process_id(renderer) != pid:
+                raise RuntimeError("Grok Bot window or renderer changed")
+            if self.state:
+                return check_window(hwnd, renderer, self.state, self.start)
+
+
+class Recorder(Guard):
     def __init__(self, state=None):
         if not user.SetThreadDpiAwarenessContext(
             DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
         ):
             raise ct.WinError(ct.get_last_error())
         self.state = state
-        self.document = None
         self.events = []
-        self.window: tuple[int, int, int] | None = None
         self.callback = WinEventProc(self.record)
         self.hook = user.SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
@@ -84,7 +99,7 @@ class Recorder:
         )
         if not self.hook:
             raise ct.WinError(ct.get_last_error())
-        self.start = user.GetForegroundWindow()
+        super().__init__()
         log(
             f"hook installed global out-of-context hwnd={self.start} exe={process(self.start)}"
         )
@@ -103,12 +118,7 @@ class Recorder:
         self.pump()
         if self.events or user.GetForegroundWindow() != self.start:
             raise RuntimeError("Foreground changed")
-        if self.window:
-            hwnd, renderer, pid = self.window
-            if not pid or process_id(hwnd) != pid or process_id(renderer) != pid:
-                raise RuntimeError("Grok Bot window or renderer changed")
-            if self.state:
-                return check_window(hwnd, renderer, self.state, self.start)
+        return super().check()
 
     def finish(self):
         deadline = time.monotonic() + 2
@@ -209,7 +219,7 @@ def composer(root):
     return edit, value.CurrentValue.removesuffix("\n")
 
 
-def sent(root, message, *, require_reply=False):
+def sent(root, message, *, require_reply=False, previous=()):
     user_row = False
     matched = False
     for group in controls(root, uia.UIA_GroupControlTypeId):
@@ -227,6 +237,7 @@ def sent(root, message, *, require_reply=False):
                 user_row
                 and group.CurrentName == "You " + message
                 and not group.CurrentIsOffscreen
+                and (not previous or message_id(group) not in previous)
             ):
                 if not require_reply:
                     return True
@@ -235,13 +246,33 @@ def sent(root, message, *, require_reply=False):
     return False
 
 
+def message_id(group):
+    identity = tuple(group.GetRuntimeId())
+    if not identity:
+        raise RuntimeError("Missing message identity")
+    return identity
+
+
+def prior_messages(root, message):
+    return {
+        message_id(group)
+        for group in controls(root, uia.UIA_GroupControlTypeId)
+        if "sand-message" in group.CurrentClassName.split()
+        and group.CurrentName == "You " + message
+    }
+
+
+def refresh(document):
+    left, top, width, height = document.accLocation(0)
+    document.accHitTest(left + width // 2, top + height // 2)
+
+
 def wait_for(recorder, condition, description, *, interval=0.1, timeout=20.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         recorder.check()
         try:
-            left, top, width, height = recorder.document.accLocation(0)
-            recorder.document.accHitTest(left + width // 2, top + height // 2)
+            refresh(recorder.document)
             result = condition()
             if result:
                 return result
@@ -288,34 +319,41 @@ def select_start(root, recorder, name):
     log(f"start={name!r} current=page heading={heading(root)!r}")
 
 
-def ready_entry(root):
-    entries = [b for b in sidebar(root) if label(b) == MAIN]
+def ready_entry(root, name=MAIN):
+    entries = [b for b in sidebar(root) if label(b) == name]
     if entries:
         (entry,) = entries
-        if entry.CurrentName in (MAIN, MAIN + ", Unread activity"):
+        if entry.CurrentName in (name, name + ", Unread activity"):
             return entry
     return None
 
 
-def send(root, recorder, message, start=None):
+def send(root, recorder, message, start=None, *, bot=BOT, allow_repeat=False):
+    name = MAIN if bot == BOT else bot
     entry = wait_for(
-        recorder, lambda: ready_entry(root), "idle Grok Bot sidebar button"
+        recorder, lambda: ready_entry(root, name), f"idle {name} sidebar button"
     )
     if start is not None and not selected(root, start):
         raise RuntimeError("Starting chat changed")
     target = MSAAControl(recorder, entry)
-    log(f"DoDefaultAction {entry.CurrentName!r} selected_before={heading(root) == BOT}")
+    log(f"DoDefaultAction {entry.CurrentName!r} selected_before={heading(root) == bot}")
+    current = ready_entry(root, name)
+    if not current or not client.CompareElements(entry, current):
+        raise RuntimeError("Sidebar changed")
     recorder.check()
     target.DoDefaultAction()
-    wait_for(recorder, lambda: selected(root, MAIN), "Grok Bot selection and heading")
+    wait_for(recorder, lambda: selected(root, name), f"{bot} selection and heading")
     edit, draft = composer(root)
-    if draft or sent(root, message):
-        raise RuntimeError("Draft present or duplicate prompt")
+    if draft:
+        raise RuntimeError("Draft present")
+    previous = prior_messages(root, message)
+    if previous and not allow_repeat:
+        raise RuntimeError("Duplicate probe prompt")
     editor = MSAAControl(recorder, edit)
-    if composer(root)[1] or not selected(root, MAIN):
+    if composer(root)[1] or not selected(root, name) or not ready_entry(root, name):
         raise RuntimeError("Conversation or draft changed")
     log(
-        f"heading={BOT!r} current=page draft=empty prior_match=false SetValue {message!r}"
+        f"heading={bot!r} current=page draft=empty prior_match={str(bool(previous)).lower()} SetValue {message!r}"
     )
     recorder.check()
     editor.SetValue(message)
@@ -326,28 +364,29 @@ def send(root, recorder, message, start=None):
         if b.CurrentName in ("Send", "Send message")
     ]
     submit = MSAAControl(recorder, button)
-    if composer(root)[1] != message or not selected(root, MAIN):
+    if composer(root)[1] != message or not selected(root, name):
         raise RuntimeError("Conversation or draft changed")
     log(f"readback=exact DoDefaultAction {button.CurrentName!r}")
     recorder.check()
     submit.DoDefaultAction()
     wait_for(
         recorder,
-        lambda: sent(root, message) and not composer(root)[1],
+        lambda: sent(root, message, previous=previous) and not composer(root)[1],
         "visible You row",
     )
-    if not selected(root, MAIN):
+    if not selected(root, name):
         raise RuntimeError("Unexpected conversation")
-    log(f"heading={BOT!r} visible sand-message='You {message}' draft=empty")
+    log(f"heading={bot!r} visible sand-message='You {message}' draft=empty")
     if start is not None:
         wait_for(
             recorder,
-            lambda: sent(root, message, require_reply=True) and ready_entry(root),
+            lambda: sent(root, message, require_reply=True) and ready_entry(root, name),
             "Grok Bot reply and idle sidebar",
         )
-        if not selected(root, MAIN):
+        if not selected(root, name):
             raise RuntimeError("Conversation changed during reply")
-        log(f"reply_after={message!r} heading={BOT!r} current=page idle=true")
+        log(f"reply_after={message!r} heading={bot!r} current=page idle=true")
+    return previous
 
 
 def bounds(hwnd):

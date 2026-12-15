@@ -4,3 +4,6 @@ __pycache__/
 .ruff_cache/
 .speech/
 .audit/
+jarvis.log
+jarvis.log.[123]
+Jarvis*.lnk

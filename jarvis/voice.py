@@ -1,0 +1,143 @@
+import logging
+import time
+from contextlib import closing
+from functools import partial
+from typing import NamedTuple
+
+from probes.speech.turn import decide
+
+logger = logging.getLogger(__name__)
+
+
+class Reply(NamedTuple):
+    bot: str
+    body: str
+
+
+def listen(stream, detector, status):
+    from probes.speech.audio import BLOCK, RATE, WAIT, Listener
+
+    listener = Listener(detector)
+    discard = 0
+    with stream(
+        samplerate=RATE, channels=1, blocksize=BLOCK, dtype="float32", latency="low"
+    ) as mic:
+        status("listening")
+        logger.info("listening")
+        while True:
+            block, overflow = mic.read(BLOCK)
+            if overflow:
+                discard = WAIT
+                listener = Listener(detector)
+            samples = block[:, 0].copy()
+            if discard > 0:
+                discard = WAIT if detector(samples) else discard - BLOCK
+                continue
+            turn = listener.push(samples)
+            if turn is not None:
+                return turn.audio
+            if len(listener.blocks) * BLOCK > RATE * 60:
+                discard = WAIT
+                listener = Listener(detector)
+
+
+class Chat:
+    def __init__(self, replies, events):
+        self.replies = replies
+        self.events = events
+        self.played = set()
+
+    def exchange(self, bot, prompt):
+        replies = self.replies
+        send = replies.send
+        guard = send.Guard()
+        root = send.connect(guard)
+        logger.info(
+            "chat hwnd=%s pid=%s", root.CurrentNativeWindowHandle, root.CurrentProcessId
+        )
+        previous = send.send(root, guard, prompt, bot=bot, allow_repeat=True)
+        result = send.wait_for(
+            guard,
+            partial(replies.reply, root, prompt, bot, previous=previous),
+            "reply",
+            timeout=120,
+        )
+        if isinstance(result, replies.TextReply):
+            text = replies.stable_text(
+                root, guard, prompt, bot, result=result, previous=previous
+            )
+            guard.check()
+            return text.body
+
+        memo = tuple(result.GetRuntimeId())
+        if not memo or memo in self.played:
+            raise RuntimeError("Missing or repeated memo identity")
+        self.played.add(memo)
+        try:
+            replies.play(root, guard, result, prompt, bot, previous=previous)
+        except Exception:
+            time.sleep(1)
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
+                guard.check()
+                send.refresh(guard.document)
+                buttons = send.controls(result, send.uia.UIA_ButtonControlTypeId)
+                if not any(b.CurrentName == replies.PAUSE for b in buttons):
+                    break
+                time.sleep(0.25)
+            raise
+        logger.info("memo complete bot=%s", bot)
+        return None
+
+
+def route(transcript, grok_only, chat, publish):
+    decision = decide(transcript)
+    bot, prompt = decision.bot, decision.prompt
+    if decision.kind != "route" or not bot or not prompt:
+        logger.info("speech %s", decision.kind)
+        return
+    if grok_only and bot != "Grok Bot":
+        logger.info("refused bot=%s", bot)
+        return
+
+    with chat.events.exchange(bot):
+        body = chat.exchange(bot, prompt)
+        if body is not None:
+            publish(Reply(bot, body))
+
+
+def run(grok_only, events, publish):
+    try:
+        import sounddevice as sd
+
+        from probes.grok import replies
+        from probes.speech.audio import VoiceDetector
+        from probes.speech.recognizer import Recognizer
+
+        chat = Chat(replies, events)
+        detector = VoiceDetector()
+    except Exception:
+        logger.exception("Voice initialization failed")
+        publish("startup failed, see log")
+        return
+
+    while True:
+        try:
+            with closing(Recognizer()) as worker:
+                logger.info("speech worker pid=%s", worker.worker.pid)
+                while True:
+                    start = events.counts
+                    audio = listen(sd.InputStream, detector, publish)
+                    publish("working")
+                    events.report("listening ended", start)
+                    transcript, _ = worker.transcribe(audio)
+                    try:
+                        route(transcript, grok_only, chat, publish)
+                    except Exception:
+                        logger.exception("Exchange failed")
+                    finally:
+                        events.report("voice turn ended", start)
+        except Exception:
+            logger.exception("Speech failed, restarting")
+            publish("speech failed, retrying")
+            time.sleep(3)

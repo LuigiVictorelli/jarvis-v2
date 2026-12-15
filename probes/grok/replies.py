@@ -10,9 +10,12 @@ from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
-import send
-from send import BOT, MAIN, controls, log, uia, wait_for
-from window_state import snapshot
+if __package__:
+    from . import send
+    from .send import BOT, MAIN, controls, log, uia, wait_for
+else:
+    import send
+    from send import BOT, MAIN, controls, log, uia, wait_for
 
 PLAY = "Play voice memo"
 PAUSE = "Pause voice memo"
@@ -51,10 +54,10 @@ def _join_fields(source, fields):
     return "".join(parts)
 
 
-def _body(group, fields, expected):
+def _body(group, fields, expected, bot):
     document = _text(group) if len(fields) > 1 else None
     if document is not None and document.split() != expected.split():
-        document = re.sub(rf"^{re.escape(BOT)}(?:\r\n|\s)", "", document, count=1)
+        document = re.sub(rf"^{re.escape(bot)}(?:\r\n|\s)", "", document, count=1)
         if document.split() != expected.split():
             return None
     body = (
@@ -71,10 +74,11 @@ def _body(group, fields, expected):
     return body
 
 
-def reply(root, prompt):
-    if not send.selected(root, MAIN):
+def reply(root, prompt, bot=BOT, *, previous=()):
+    target = MAIN if bot == BOT else bot
+    if not send.selected(root, target):
         raise RuntimeError("Conversation changed during reply")
-    if not send.ready_entry(root):
+    if not send.ready_entry(root, target):
         return None
     rows = []
     for group in controls(root, uia.UIA_GroupControlTypeId):
@@ -82,7 +86,7 @@ def reply(root, prompt):
         if "sand-virtual-transcript__row" in classes:
             rows.append((group.CurrentName, []))
         elif rows and (
-            "sand-message" in classes or group.CurrentName == BOT + " voice memo"
+            "sand-message" in classes or group.CurrentName == bot + " voice memo"
         ):
             rows[-1][1].append(group)
     if len(rows) < 2:
@@ -93,7 +97,8 @@ def reply(root, prompt):
         and len(sent) == 1
         and sent[0].CurrentName.startswith("You ")
         and (prompt is None or sent[0].CurrentName == "You " + prompt)
-        and speaker.startswith(BOT + " ")
+        and (not previous or send.message_id(sent[0]) not in previous)
+        and speaker.startswith(bot + " ")
         and len(received) == 1
         and not received[0].CurrentIsOffscreen
     ):
@@ -104,23 +109,24 @@ def reply(root, prompt):
         fields = controls(group, uia.UIA_TextControlTypeId)
         if (
             len(fields) < 2
-            or fields[0].CurrentName != BOT
-            or not name.startswith(BOT + " ")
+            or fields[0].CurrentName != bot
+            or not name.startswith(bot + " ")
         ):
             return None
-        body = _body(group, fields[1:], name.removeprefix(BOT + " "))
+        body = _body(group, fields[1:], name.removeprefix(bot + " "), bot)
         if body and body.strip() and group.CurrentName == name:
             return TextReply(body, name)
-    elif name == BOT + " voice memo":
+    elif name == bot + " voice memo":
         return group
     return None
 
 
-def stable_text(root, recorder, prompt):
+def stable_text(root, recorder, prompt, bot=BOT, *, result=None, previous=()):
     def read():
-        return reply(root, prompt)
+        return reply(root, prompt, bot, previous=previous)
 
-    result = wait_for(recorder, read, "Grok Bot text reply")
+    if result is None:
+        result = wait_for(recorder, read, "text reply")
     if not isinstance(result, TextReply):
         raise TypeError("Expected a text reply, received a voice memo")
     time.sleep(0.4)
@@ -129,13 +135,13 @@ def stable_text(root, recorder, prompt):
     return result
 
 
-def play(root, recorder, group, prompt):
+def play(root, recorder, group, prompt, bot=BOT, *, previous=()):
     buttons = controls(group, uia.UIA_ButtonControlTypeId)
     (button,) = [b for b in buttons if b.CurrentName == PLAY]
     if "Playback speed 1x" not in [b.CurrentName for b in buttons]:
         raise RuntimeError("Need normal playback speed")
     action = send.MSAAControl(recorder, button)
-    current = reply(root, prompt)
+    current = reply(root, prompt, bot, previous=previous)
     if (
         not current
         or isinstance(current, TextReply)
@@ -237,6 +243,8 @@ def audio(recorder, pid, path):
 
 
 def main():
+    from window_state import snapshot
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--audio-log", required=True, type=Path)
     args = parser.parse_args()
