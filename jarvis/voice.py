@@ -1,6 +1,7 @@
 import logging
 import time
 from contextlib import closing
+from enum import IntEnum
 from functools import partial
 from typing import NamedTuple
 
@@ -9,12 +10,22 @@ from probes.speech.turn import decide
 logger = logging.getLogger(__name__)
 
 
-class Reply(NamedTuple):
-    bot: str
-    body: str
+class Phase(IntEnum):
+    LISTENING = 0
+    HEARD = 1
+    SENDING = 2
+    WAITING = 3
+    PLAYING = 4
+    OTHER = 5
 
 
-def listen(stream, detector, status):
+class Update(NamedTuple):
+    phase: Phase
+    label: str
+    reply: str | None = None
+
+
+def listen(stream, detector, publish, label="Listening"):
     from probes.speech.audio import BLOCK, RATE, WAIT, Listener
 
     listener = Listener(detector)
@@ -22,8 +33,7 @@ def listen(stream, detector, status):
     with stream(
         samplerate=RATE, channels=1, blocksize=BLOCK, dtype="float32", latency="low"
     ) as mic:
-        status("listening")
-        logger.info("listening")
+        publish(Update(Phase.LISTENING, label))
         while True:
             block, overflow = mic.read(BLOCK)
             if overflow:
@@ -47,7 +57,8 @@ class Chat:
         self.events = events
         self.played = set()
 
-    def exchange(self, bot, prompt):
+    def exchange(self, bot, prompt, publish):
+        publish(Update(Phase.SENDING, f"Sending to {bot}"))
         replies = self.replies
         send = replies.send
         guard = send.Guard()
@@ -56,6 +67,7 @@ class Chat:
             "chat hwnd=%s pid=%s", root.CurrentNativeWindowHandle, root.CurrentProcessId
         )
         previous = send.send(root, guard, prompt, bot=bot, allow_repeat=True)
+        publish(Update(Phase.WAITING, "Waiting for a reply"))
         result = send.wait_for(
             guard,
             partial(replies.reply, root, prompt, bot, previous=previous),
@@ -67,12 +79,14 @@ class Chat:
                 root, guard, prompt, bot, result=result, previous=previous
             )
             guard.check()
-            return text.body
+            publish(Update(Phase.OTHER, f"Reply from {bot}", text.body))
+            return
 
         memo = tuple(result.GetRuntimeId())
         if not memo or memo in self.played:
             raise RuntimeError("Missing or repeated memo identity")
         self.played.add(memo)
+        publish(Update(Phase.PLAYING, "Playing voice memo"))
         try:
             replies.play(root, guard, result, prompt, bot, previous=previous)
         except Exception:
@@ -87,7 +101,6 @@ class Chat:
                 time.sleep(0.25)
             raise
         logger.info("memo complete bot=%s", bot)
-        return None
 
 
 def route(transcript, grok_only, chat, publish):
@@ -101,9 +114,7 @@ def route(transcript, grok_only, chat, publish):
         return
 
     with chat.events.exchange(bot):
-        body = chat.exchange(bot, prompt)
-        if body is not None:
-            publish(Reply(bot, body))
+        chat.exchange(bot, prompt, publish)
 
 
 def run(grok_only, events, publish):
@@ -118,26 +129,29 @@ def run(grok_only, events, publish):
         detector = VoiceDetector()
     except Exception:
         logger.exception("Voice initialization failed")
-        publish("startup failed, see log")
+        publish(Update(Phase.OTHER, "Startup failed, see log"))
         return
 
     while True:
         try:
             with closing(Recognizer()) as worker:
                 logger.info("speech worker pid=%s", worker.worker.pid)
+                label = "Listening"
                 while True:
                     start = events.counts
-                    audio = listen(sd.InputStream, detector, publish)
-                    publish("working")
+                    audio = listen(sd.InputStream, detector, publish, label)
+                    publish(Update(Phase.HEARD, "Heard you"))
                     events.report("listening ended", start)
                     transcript, _ = worker.transcribe(audio)
+                    label = "Listening again"
                     try:
                         route(transcript, grok_only, chat, publish)
                     except Exception:
                         logger.exception("Exchange failed")
+                        label = "Listening again · Exchange failed, see log"
                     finally:
                         events.report("voice turn ended", start)
         except Exception:
             logger.exception("Speech failed, restarting")
-            publish("speech failed, retrying")
+            publish(Update(Phase.OTHER, "Speech failed, retrying"))
             time.sleep(3)

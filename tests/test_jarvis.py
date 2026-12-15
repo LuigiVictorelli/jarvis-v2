@@ -1,4 +1,5 @@
 import logging
+import sys
 from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import Mock, call
@@ -8,7 +9,7 @@ import pytest
 import win32con as c
 
 from jarvis import tray, voice
-from probes.grok.overlay import render
+from jarvis.voice import Phase, Update
 from probes.speech.audio import BLOCK
 
 
@@ -63,34 +64,40 @@ def api():
 
 
 def test_actual_reply_selects_output_and_new_memo_plays_once(api):
-    show = Mock()
+    updates = []
     chat = voice.Chat(api, tray.Events())
     api.reply.return_value = Text()
-    voice.route("Grok Bot, reply with a voice memo.", True, chat, show)
-    show.assert_called_once_with(voice.Reply("Grok Bot", "blue sky"))
+    voice.route("Grok Bot, reply with a voice memo.", True, chat, updates.append)
+    assert updates == [
+        Update(Phase.SENDING, "Sending to Grok Bot"),
+        Update(Phase.WAITING, "Waiting for a reply"),
+        Update(Phase.OTHER, "Reply from Grok Bot", "blue sky"),
+    ]
     api.stable_text.assert_called_once()
     api.play.assert_not_called()
     api.reply.return_value = SimpleNamespace(GetRuntimeId=lambda: (3, 5))
-    voice.route("Grok Bot, reply in text.", True, chat, show)
+    voice.route("Grok Bot, reply in text.", True, chat, updates.append)
     with pytest.raises(RuntimeError):
-        voice.route("Grok Bot, another.", True, chat, show)
+        voice.route("Grok Bot, another.", True, chat, updates.append)
     api.play.assert_called_once()
-    show.assert_called_once()
+    assert updates.count(Update(Phase.PLAYING, "Playing voice memo")) == 1
+    assert [u.reply for u in updates if u.reply is not None] == ["blue sky"]
 
 
 def test_failed_send_never_retries_or_falls_back(api):
-    show = Mock()
+    updates = []
     chat = voice.Chat(api, tray.Events())
     api.send.send.side_effect = [RuntimeError(), None]
     with pytest.raises(RuntimeError):
-        voice.route("Renfield old, hi.", False, chat, show)
+        voice.route("Renfield old, hi.", False, chat, updates.append)
+    assert updates == [Update(Phase.SENDING, "Sending to Renfield (old)")]
     api.reply.return_value = Text()
-    voice.route("Grok Bot, hi.", False, chat, show)
+    voice.route("Grok Bot, hi.", False, chat, updates.append)
     assert [(c.args[2], c.kwargs["bot"]) for c in api.send.send.call_args_list] == [
         ("hi.", "Renfield (old)"),
         ("hi.", "Grok Bot"),
     ]
-    show.assert_called_once_with(voice.Reply("Grok Bot", "blue sky"))
+    assert updates[-1] == Update(Phase.OTHER, "Reply from Grok Bot", "blue sky")
 
 
 def test_lost_playback_confirmation_never_replays(api, monkeypatch):
@@ -101,69 +108,97 @@ def test_lost_playback_confirmation_never_replays(api, monkeypatch):
     api.send.controls.side_effect = [[SimpleNamespace(CurrentName=api.PAUSE)], []]
     for _ in range(2):
         with pytest.raises(RuntimeError):
-            voice.route("Grok Bot, hi.", True, chat, None)
+            voice.route("Grok Bot, hi.", True, chat, Mock())
     api.play.assert_called_once()
 
 
-def test_replacement_has_a_fresh_deadline(monkeypatch):
-    visible = []
+def test_voice_status_tracks_transcription_send_playback_and_failure(
+    api, desktop, monkeypatch, caplog
+):
+    class StopListening(BaseException):
+        pass
 
-    @contextmanager
-    def overlay(body, work, dpi, *, bot, bottom_right):
-        assert not visible and bottom_right
-        visible.append(body)
-        yield
-        visible.remove(body)
-
-    monkeypatch.setattr(tray, "overlay", overlay)
-    monkeypatch.setattr(tray, "display", lambda: (None, 96))
-    clock = Mock()
-    monkeypatch.setattr(tray, "time", clock)
-    card = tray.Card()
-    clock.monotonic.return_value = 10
-    card.show("Grok Bot", "first")
-    clock.monotonic.return_value = 19
-    card.show("Grok Bot", "second")
-    clock.monotonic.return_value = 20
-    card.expire()
-    assert visible == ["second"]
-    clock.monotonic.return_value = 29
-    card.expire()
-    assert not visible
-
-
-@pytest.mark.parametrize("dpi", [96, 144, 192])
-def test_card_above_taskbar_on_negative_monitor(dpi):
-    with render("blue sky", (-1920, 20, 0, 1040), dpi, bottom_right=True) as (
-        _,
-        (x, y),
-        (width, height),
-    ):
-        assert -x - width == 1040 - y - height == dpi // 4
-
-
-def test_long_reply_shows_a_marked_preview_above_taskbar(monkeypatch):
-    work = (0, 0, 1280, 720)
-    shown = []
-
-    @contextmanager
-    def draw(body, work, dpi, **kwargs):
-        with render(body, work, dpi, **kwargs) as (_, (x, y), (width, height)):
-            assert x + width == 1256 and y > 0 and y + height == 696
-            shown.append(body)
-            yield
-
-    monkeypatch.setattr(tray, "display", lambda: (work, 96))
-    monkeypatch.setattr(tray, "overlay", draw)
-    card = tray.Card()
-    card.show("Grok Bot", "Blue sky\n" * 100)
-    card.close()
-    assert len(shown) == 1
-    assert shown[0].startswith("Blue sky") and shown[0].endswith("…")
-
-
-def test_tray_quit_and_global_events(monkeypatch, caplog):
+    gui, _, thread, dll, _ = desktop
     caplog.set_level(logging.INFO)
+    timeline = []
+    turns = iter([True, True, False])
+
+    @contextmanager
+    def stream(**kwargs):
+        speaking = next(turns)
+        samples = iter([1] + [0] * 94)
+
+        def read(size):
+            if not speaking:
+                raise StopListening
+            return np.full((size, 1), next(samples), np.float32), False
+
+        timeline.append("opened")
+        yield SimpleNamespace(read=read)
+        timeline.append("closed")
+
+    def transcribe(audio):
+        timeline.append("transcribe")
+        return "Grok Bot, private request.", 0
+
+    worker = Mock(transcribe=transcribe)
+    monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(InputStream=stream))
+    monkeypatch.setitem(sys.modules, "probes.grok", SimpleNamespace(replies=api))
+    monkeypatch.setattr("probes.speech.audio.VoiceDetector", lambda: np.any)
+    monkeypatch.setattr("probes.speech.recognizer.Recognizer", lambda: worker)
+    monkeypatch.setattr(
+        voice, "time", Mock(sleep=lambda _: pytest.fail("Unexpected retry"))
+    )
+
+    def send(*args, **kwargs):
+        timeline.append("send")
+        if api.send.send.call_count == 2:
+            raise RuntimeError("Draft present")
+
+    def reply(*args, **kwargs):
+        timeline.append("read")
+        return SimpleNamespace(GetRuntimeId=lambda: (3,))
+
+    api.send.send.side_effect = send
+    api.reply.side_effect = reply
+    api.play.side_effect = lambda *a, **kw: timeline.append("play")
+    dll.FrostUpdate.side_effect = lambda *args: timeline.append(args)
+
+    def pump():
+        gui.PostMessage.side_effect = gui.WNDCLASS.return_value.lpfnWndProc
+        with pytest.raises(StopListening):
+            voice.run(*thread.call_args.kwargs["args"])
+
+    gui.PumpMessages.side_effect = pump
+    tray.run(True)
+    assert "private request" not in caplog.text
+    assert timeline == [
+        (5, "Starting", None),
+        "opened",
+        (0, "Listening", None),
+        "closed",
+        (1, "Heard you", None),
+        "transcribe",
+        (2, "Sending to Grok Bot", None),
+        "send",
+        (3, "Waiting for a reply", None),
+        "read",
+        (4, "Playing voice memo", None),
+        "play",
+        "opened",
+        (0, "Listening again", None),
+        "closed",
+        (1, "Heard you", None),
+        "transcribe",
+        (2, "Sending to Grok Bot", None),
+        "send",
+        "opened",
+        (0, "Listening again · Exchange failed, see log", None),
+    ]
+
+
+@pytest.fixture
+def desktop(monkeypatch):
     gui = Mock(
         NIM_ADD=0, NIM_MODIFY=1, NIM_DELETE=2, NIF_ICON=1, NIF_TIP=2, NIF_MESSAGE=4
     )
@@ -177,20 +212,94 @@ def test_tray_quit_and_global_events(monkeypatch, caplog):
     monkeypatch.setattr(tray, "gui", gui)
     monkeypatch.setattr(tray, "user", user)
     monkeypatch.setattr(tray, "win32api", Mock())
-    monkeypatch.setattr(tray, "display", lambda: ((0, 0, 2560, 1380), 120))
-    clock = Mock()
-    monkeypatch.setattr(tray, "time", clock)
-    visible = []
+    display = Mock(return_value=((-1920, 20, 0, 1040), 144))
+    monkeypatch.setattr(tray, "display", display)
+    dll = Mock()
+    monkeypatch.setattr(tray.ct, "OleDLL", lambda path: dll)
+    return gui, user, thread, dll, display
 
-    @contextmanager
-    def show(body, *args, **kwargs):
-        visible.append(body)
-        try:
-            yield
-        finally:
-            visible.remove(body)
 
-    monkeypatch.setattr(tray, "overlay", show)
+def test_frost_delivers_full_replies_and_repositions_in_place(desktop, caplog):
+    gui, user, thread, dll, display = desktop
+    caplog.set_level(logging.INFO)
+    body = "Olá & café — 😀\r\n\r\n" * 1000
+
+    def pump():
+        post = thread.call_args.kwargs["args"][2]
+        dispatch = gui.WNDCLASS.return_value.lpfnWndProc
+        post(Update(Phase.LISTENING, "Listening"))
+        post(Update(Phase.OTHER, "Reply from Grok Bot", body))
+        post(Update(Phase.LISTENING, "Listening again"))
+        dll.FrostUpdate.assert_called_once_with(5, "Starting", None)
+        for _ in range(3):
+            dispatch(100, tray.UPDATE, 0, 0)
+        display.return_value = ((0, 0, 2560, 1380), 120)
+        dispatch(100, c.WM_DISPLAYCHANGE, 0, 0)
+        display.return_value = ((0, 0, 2560, 1300), 120)
+        dispatch(100, c.WM_SETTINGCHANGE, c.SPI_SETWORKAREA, 0)
+        post(Update(Phase.OTHER, "Reply from Grok Bot", "replacement"))
+        dispatch(100, tray.UPDATE, 0, 0)
+        dll.FrostClose.assert_not_called()
+        user.SetForegroundWindow.assert_not_called()
+
+    gui.PumpMessages.side_effect = pump
+    tray.run(True)
+    dll.FrostOpen.assert_called_once()
+    dll.FrostClose.assert_called_once_with()
+
+    def placement(args):
+        rect = args.args[0]._obj
+        return rect.left, rect.top, rect.right, rect.bottom, args.args[1]
+
+    assert placement(dll.FrostOpen.call_args) == (-1920, 20, 0, 1040, 144)
+    assert [placement(args) for args in dll.FrostPlace.call_args_list] == [
+        (0, 0, 2560, 1380, 120),
+        (0, 0, 2560, 1300, 120),
+    ]
+    assert dll.FrostUpdate.call_args_list == [
+        call(5, "Starting", None),
+        call(0, "Listening", None),
+        call(5, "Reply from Grok Bot", body),
+        call(0, "Listening again", None),
+        call(5, "Reply from Grok Bot", "replacement"),
+    ]
+    assert "status=Listening again" in caplog.text
+    assert "replacement" not in caplog.text and "Olá" not in caplog.text
+
+
+def test_frost_update_failure_is_visible_and_quit_still_works(desktop, caplog):
+    gui, _, thread, dll, _ = desktop
+    dll.FrostUpdate.side_effect = [None, OSError("Frost failure")]
+
+    def pump():
+        post = thread.call_args.kwargs["args"][2]
+        dispatch = gui.WNDCLASS.return_value.lpfnWndProc
+        post(Update(Phase.HEARD, "Heard you"))
+        dispatch(100, tray.UPDATE, 0, 0)
+        assert "Overlay failed" in gui.Shell_NotifyIcon.call_args.args[1][-1]
+        dispatch(100, c.WM_CLOSE, 0, 0)
+        gui.PostQuitMessage.assert_called_once_with(0)
+
+    gui.PumpMessages.side_effect = pump
+    tray.run(True)
+    assert "Frost failure" in caplog.text
+    dll.FrostClose.assert_called_once_with()
+
+
+def test_frost_startup_failure_keeps_tray_but_never_starts_voice(desktop, caplog):
+    gui, _, thread, dll, _ = desktop
+    dll.FrostOpen.side_effect = OSError("Frost unavailable")
+    tray.run(True)
+    thread.assert_not_called()
+    gui.PumpMessages.assert_called_once_with()
+    assert "Overlay failed" in gui.Shell_NotifyIcon.call_args_list[1].args[1][-1]
+    assert "Frost unavailable" in caplog.text
+    dll.FrostClose.assert_not_called()
+
+
+def test_tray_quit_and_global_events(desktop, caplog):
+    gui, user, thread, dll, _ = desktop
+    caplog.set_level(logging.INFO)
 
     def pump():
         fg, focus = user.SetWinEventHook.call_args_list
@@ -199,22 +308,18 @@ def test_tray_quit_and_global_events(monkeypatch, caplog):
         assert fg.args[4:] == focus.args[4:] == (0, 0, 0)
         _, events, post = thread.call_args.kwargs["args"]
         dispatch = gui.WNDCLASS.return_value.lpfnWndProc
-        post("listening")
+        post(Update(Phase.LISTENING, "Listening"))
         dispatch(100, tray.UPDATE, 0, 0)
         assert "Grok Bot only" in gui.Shell_NotifyIcon.call_args.args[1][-1]
-        assert "listening" in gui.Shell_NotifyIcon.call_args.args[1][-1]
+        assert "Listening" in gui.Shell_NotifyIcon.call_args.args[1][-1]
         fg.args[3](10, 3, 100, 0, 0, 4, 123)
         with events.exchange("Grok Bot"):
             focus.args[3](11, 32773, 100, -4, 1, 4, 124)
             fg.args[3](10, 3, 100, 0, 0, 4, 125)
-            post(voice.Reply("Grok Bot", "blue sky"))
-        clock.monotonic.return_value = 10
+            post(Update(Phase.OTHER, "Reply from Grok Bot", "blue sky"))
         dispatch(100, tray.UPDATE, 0, 0)
-        assert visible == ["blue sky"]
+        dll.FrostUpdate.assert_called_with(5, "Reply from Grok Bot", "blue sky")
         focus.args[3](11, 32773, 100, -4, 1, 4, 126)
-        clock.monotonic.return_value = 20
-        dispatch(100, c.WM_TIMER, 1, 0)
-        assert not visible
         user.SetForegroundWindow.assert_not_called()
 
         choices = iter([0, 1])
@@ -237,7 +342,7 @@ def test_tray_quit_and_global_events(monkeypatch, caplog):
     tray.run(True)
     assert "totals foreground=4 focus=4" in caplog.text
     assert "outside menu foreground=2 focus=2" in caplog.text
-    assert "card closed foreground=0 focus=1" in caplog.text
+    assert "overlay closed foreground=2 focus=2" in caplog.text
     assert "exchange end bot=Grok Bot foreground=1 focus=1" in caplog.text
     assert "EVENT_OBJECT_FOCUS tick=124" in caplog.text
     assert user.UnhookWinEvent.call_count == 2

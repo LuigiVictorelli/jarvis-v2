@@ -1,7 +1,6 @@
 import ctypes as ct
 import logging
 import os
-import time
 from contextlib import ExitStack, contextmanager
 from ctypes import wintypes as w
 from pathlib import Path
@@ -12,15 +11,15 @@ import win32api
 import win32con as c
 import win32gui as gui
 
-from probes.grok.overlay import ReplyTooLong, overlay
-
 from . import voice
+from .overlay import Frost
 
 logger = logging.getLogger(__name__)
 
 MONITOR = os.environ.get("JARVIS_MONITOR", "primary")
 TRAY = c.WM_APP + 1
 UPDATE = c.WM_APP + 2
+WM_DPICHANGED = 0x02E0
 user = ct.WinDLL("user32", use_last_error=True)
 user.SetWinEventHook.restype = w.HANDLE
 EVENT_PROC = ct.WINFUNCTYPE(
@@ -118,40 +117,6 @@ def display():
     return info["Work"], x.value
 
 
-class Card:
-    def __init__(self):
-        self.lifetime = ExitStack()
-        self.deadline = 0.0
-
-    def show(self, bot, body, events=None):
-        self.close()
-        work, dpi = display()
-        with ExitStack() as resources:
-            if events is not None:
-                resources.callback(events.report, "card closed", events.counts)
-            while True:
-                try:
-                    resources.enter_context(
-                        overlay(body, work, dpi, bot=bot, bottom_right=True)
-                    )
-                    break
-                except ReplyTooLong:
-                    if len(body) <= 2:
-                        raise
-                    body = body[: len(body) // 2].rstrip() + "…"
-            self.lifetime = resources.pop_all()
-        self.deadline = time.monotonic() + 10
-        logger.info("card shown bot=%s", bot)
-
-    def expire(self):
-        if self.deadline and time.monotonic() >= self.deadline:
-            self.close()
-
-    def close(self):
-        self.lifetime.close()
-        self.deadline = 0.0
-
-
 def menu_command(window):
     menu = gui.CreatePopupMenu()
     try:
@@ -190,16 +155,23 @@ def run(grok_only):
         raise ct.WinError(ct.get_last_error())
 
     events = Events()
-    card = Card()
-    pending: SimpleQueue[voice.Reply | str] = SimpleQueue()
+    frost = None
+    pending: SimpleQueue[voice.Update] = SimpleQueue()
     restart = gui.RegisterWindowMessage("TaskbarCreated")
 
-    def publish(update):
+    def publish(update: voice.Update):
         pending.put(update)
         gui.PostMessage(hwnd, UPDATE, 0, 0)
 
-    def window_proc(window, message, wp, lp):
+    def tooltip(label):
         nonlocal icon
+        icon = (*icon[:5], f"{title} - {label}")
+        try:
+            notify(gui.NIM_MODIFY, icon)
+        except Exception:
+            logger.exception("Could not update tray icon")
+
+    def window_proc(window, message, wp, lp):
         if message == TRAY and lp == c.WM_RBUTTONUP:
             logger.info("tray menu opened")
             events.menu = True
@@ -211,19 +183,28 @@ def run(grok_only):
                 logger.exception("Tray menu failed")
             finally:
                 events.menu = False
-        elif message == UPDATE:
-            if not pending.empty():
-                update = pending.get_nowait()
-                try:
-                    if isinstance(update, voice.Reply):
-                        card.show(update.bot, update.body, events)
-                    else:
-                        icon = (*icon[:5], f"{title} - {update}")
-                        notify(gui.NIM_MODIFY, icon)
-                except Exception:
-                    logger.exception("Could not update Jarvis")
-        elif message == c.WM_TIMER:
-            card.expire()
+        elif message == UPDATE and frost is not None and not pending.empty():
+            update = pending.get_nowait()
+            try:
+                frost.update(update)
+                logger.info(
+                    "status=%s reply=%s", update.label, update.reply is not None
+                )
+            except Exception:
+                logger.exception("Could not update Frost")
+                tooltip("Overlay failed, see log")
+            else:
+                tooltip(update.label)
+        elif frost is not None and message in (
+            c.WM_DISPLAYCHANGE,
+            c.WM_SETTINGCHANGE,
+            WM_DPICHANGED,
+        ):
+            try:
+                frost.place(*display())
+            except Exception:
+                logger.exception("Could not place Frost")
+                tooltip("Overlay failed, see log")
         elif message == restart:
             notify(gui.NIM_ADD, icon)
         elif message == c.WM_CLOSE:
@@ -261,12 +242,21 @@ def run(grok_only):
         resources.callback(gui.DestroyIcon, image)
         flags = gui.NIF_ICON | gui.NIF_MESSAGE | gui.NIF_TIP
         title = "Jarvis (Grok Bot only)" if grok_only else "Jarvis"
-        icon = (hwnd, 1, flags, TRAY, image, f"{title} - starting")
+        starting = voice.Update(voice.Phase.OTHER, "Starting")
+        icon = (hwnd, 1, flags, TRAY, image, f"{title} - {starting.label}")
         notify(gui.NIM_ADD, icon)
         resources.callback(notify, gui.NIM_DELETE, (hwnd, 1))
-        resources.callback(card.close)
-        if not user.SetTimer(w.HWND(hwnd), 1, 50, None):
-            raise ct.WinError(ct.get_last_error())
-        resources.callback(user.KillTimer, w.HWND(hwnd), 1)
-        Thread(target=voice.run, args=(grok_only, events, publish), daemon=True).start()
+        resources.callback(events.report, "overlay closed", events.counts)
+        try:
+            frost = Frost(*display())
+            resources.callback(frost.close)
+            frost.update(starting)
+        except Exception:
+            logger.exception("Could not start Frost")
+            tooltip("Overlay failed, see log")
+        else:
+            logger.info("status=%s hwnd=%s", starting.label, frost.hwnd)
+            Thread(
+                target=voice.run, args=(grok_only, events, publish), daemon=True
+            ).start()
         gui.PumpMessages()
