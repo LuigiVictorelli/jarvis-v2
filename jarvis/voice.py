@@ -148,14 +148,11 @@ def run(grok_only, events, publish):
                     events.report("listening ended", listening_start)
                     transcript, _ = worker.transcribe(audio)
                     label = "Listening again"
-                    turn_start = events.counts
                     try:
                         route(transcript, grok_only, chat, publish)
                     except Exception:
                         logger.exception("Exchange failed")
                         label = "Listening again · Exchange failed, see log"
-                    finally:
-                        events.report("voice turn ended", turn_start)
         except Exception:
             logger.exception("Speech failed, restarting")
             publish(Update(Phase.OTHER, "Speech failed, retrying"))
