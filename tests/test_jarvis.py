@@ -50,8 +50,13 @@ class Text:
 
 
 @pytest.fixture
-def api():
+def api(desktop):
+    def connect(guard):
+        guard.window = (100, 101, 42)
+        return SimpleNamespace(CurrentNativeWindowHandle=100, CurrentProcessId=42)
+
     send = Mock()
+    send.connect.side_effect = connect
     send.wait_for.side_effect = lambda guard, read, description, **options: read()
     return SimpleNamespace(
         send=send,
@@ -63,7 +68,10 @@ def api():
     )
 
 
-def test_actual_reply_selects_output_and_new_memo_plays_once(api):
+def test_actual_reply_selects_output_and_new_memo_plays_once(api, desktop, caplog):
+    _, user, *_ = desktop
+    user.GetForegroundWindow.return_value = 200
+    caplog.set_level(logging.INFO)
     updates = []
     chat = voice.Chat(api, tray.Events())
     api.reply.return_value = Text()
@@ -80,6 +88,13 @@ def test_actual_reply_selects_output_and_new_memo_plays_once(api):
     with pytest.raises(RuntimeError):
         voice.route("Grok Bot, another.", True, chat, updates.append)
     api.play.assert_called_once()
+    user.SetForegroundWindow.assert_not_called()
+    assert (
+        caplog.messages.count(
+            "exchange end bot=Grok Bot foreground=0 focus=0 grok_focus=0 raw_focus=0"
+        )
+        == 3
+    )
     assert updates.count(Update(Phase.PLAYING, "Playing voice memo")) == 1
     assert [u.reply for u in updates if u.reply is not None] == ["blue sky"]
 
@@ -118,7 +133,7 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
     class StopListening(BaseException):
         pass
 
-    gui, _, thread, dll, _ = desktop
+    gui, user, thread, dll, _ = desktop
     caplog.set_level(logging.INFO)
     timeline = []
     turns = iter([True, True, False])
@@ -154,6 +169,15 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
         timeline.append("send")
         if api.send.send.call_count == 2:
             raise RuntimeError("Draft present")
+        focus(100)
+
+    def focus(hwnd):
+        hook = user.SetWinEventHook.call_args.args[3]
+        hook(11, c.EVENT_OBJECT_FOCUS, hwnd, -4, 1, 4, 124)
+
+    def play(*args, **kwargs):
+        timeline.append("play")
+        focus(101)
 
     def reply(*args, **kwargs):
         timeline.append("read")
@@ -161,7 +185,7 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
 
     api.send.send.side_effect = send
     api.reply.side_effect = reply
-    api.play.side_effect = lambda *a, **kw: timeline.append("play")
+    api.play.side_effect = play
     dll.FrostUpdate.side_effect = lambda *args: timeline.append(args)
 
     def pump():
@@ -172,6 +196,17 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
     gui.PumpMessages.side_effect = pump
     tray.run(True)
     assert "private request" not in caplog.text
+    counts = "foreground=0 focus=0 grok_focus=2 raw_focus=2"
+    assert f"exchange end bot=Grok Bot {counts}" in caplog.messages
+    assert f"voice turn ended {counts}" in caplog.messages
+    assert (
+        "voice turn ended foreground=0 focus=0 grok_focus=0 raw_focus=0"
+        in caplog.messages
+    )
+    assert caplog.text.count("classification=allowed_grok_focus") == 2
+    assert "outside menu foreground=0 focus=2" in caplog.messages
+    assert "totals foreground=0 focus=2" in caplog.messages
+    user.SetForegroundWindow.assert_not_called()
     assert timeline == [
         (5, "Starting", None),
         "opened",
@@ -206,6 +241,10 @@ def desktop(monkeypatch):
     gui.CreatePopupMenu.return_value = 200
     gui.GetCursorPos.return_value = (1, 2)
     user = Mock()
+    user.GetForegroundWindow.return_value = 100
+    user.GetWindowThreadProcessId.side_effect = lambda hwnd, pid: setattr(
+        pid._obj, "value", 42
+    )
     user.SetWinEventHook.side_effect = [10, 11]
     thread = Mock()
     monkeypatch.setattr(tray, "Thread", thread)
@@ -217,6 +256,92 @@ def desktop(monkeypatch):
     dll = Mock()
     monkeypatch.setattr(tray.ct, "OleDLL", lambda path: dll)
     return gui, user, thread, dll, display
+
+
+@pytest.mark.parametrize(
+    "entry,current,hwnd,pid",
+    [
+        (200, 200, 101, 42),
+        (200, 100, 101, 42),
+        (100, 200, 101, 42),
+        (100, 100, 102, 42),
+        (100, 100, 101, 43),
+        (100, 100, 101, 0),
+    ],
+)
+def test_unexpected_focus_is_never_discounted(
+    desktop, caplog, entry, current, hwnd, pid
+):
+    _, user, *_ = desktop
+    user.GetForegroundWindow.return_value = entry
+    user.GetWindowThreadProcessId.side_effect = lambda hwnd, out: setattr(
+        out._obj, "value", pid
+    )
+    events = tray.Events()
+    caplog.set_level(logging.INFO)
+    with events.exchange("Grok Bot"):
+        events.connected((100, 101, 42))
+        user.GetForegroundWindow.return_value = current
+        events.record(11, c.EVENT_OBJECT_FOCUS, hwnd, -4, 1, 4, 124)
+    assert "classification=unexpected_focus" in caplog.text
+    assert (
+        "exchange end bot=Grok Bot foreground=0 focus=1 grok_focus=0 raw_focus=1"
+        in caplog.messages
+    )
+
+
+def test_foreground_round_trip_and_exchange_boundaries(desktop, caplog):
+    events = tray.Events()
+    caplog.set_level(logging.INFO)
+    start = events.counts
+
+    def focus():
+        events.record(11, c.EVENT_OBJECT_FOCUS, 101, -4, 1, 4, 124)
+
+    with events.exchange("Grok Bot"):
+        focus()
+        events.record(10, c.EVENT_SYSTEM_FOREGROUND, 200, 0, 0, 4, 125)
+        events.record(10, c.EVENT_SYSTEM_FOREGROUND, 100, 0, 0, 4, 126)
+        events.connected((100, 101, 42))
+        focus()
+    assert (
+        "exchange end bot=Grok Bot foreground=2 focus=2 grok_focus=0 raw_focus=2"
+        in caplog.messages
+    )
+    with events.exchange("Grok Bot"):
+        focus()
+        events.connected((100, 101, 42))
+        focus()
+    focus()
+    assert (
+        "exchange end bot=Grok Bot foreground=0 focus=1 grok_focus=1 raw_focus=2"
+        in caplog.messages
+    )
+    events.report("voice turn ended", start)
+    assert (
+        "voice turn ended foreground=2 focus=4 grok_focus=1 raw_focus=5"
+        in caplog.messages
+    )
+
+
+def test_menu_foreground_disqualifies_later_grok_focus(desktop, caplog):
+    events = tray.Events()
+    caplog.set_level(logging.INFO)
+    with events.observe(), events.exchange("Grok Bot"):
+        events.connected((100, 101, 42))
+        events.menu = True
+        events.record(10, c.EVENT_SYSTEM_FOREGROUND, 200, 0, 0, 4, 125)
+        events.record(11, c.EVENT_OBJECT_FOCUS, 101, -4, 1, 4, 126)
+        events.menu = False
+        events.record(11, c.EVENT_OBJECT_FOCUS, 101, -4, 1, 4, 127)
+    assert "classification=menu_focus" in caplog.text
+    assert "classification=unexpected_focus" in caplog.text
+    assert "totals foreground=1 focus=2" in caplog.messages
+    assert "outside menu foreground=0 focus=1" in caplog.messages
+    assert (
+        "exchange end bot=Grok Bot foreground=0 focus=1 grok_focus=0 raw_focus=1"
+        in caplog.messages
+    )
 
 
 def test_frost_delivers_full_replies_and_repositions_in_place(desktop, caplog):

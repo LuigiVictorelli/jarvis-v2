@@ -63,6 +63,7 @@ class Chat:
         send = replies.send
         guard = send.Guard()
         root = send.connect(guard)
+        self.events.connected(guard.window)
         logger.info(
             "chat hwnd=%s pid=%s", root.CurrentNativeWindowHandle, root.CurrentProcessId
         )

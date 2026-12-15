@@ -6,6 +6,7 @@ from ctypes import wintypes as w
 from pathlib import Path
 from queue import SimpleQueue
 from threading import Thread
+from typing import NamedTuple
 
 import win32api
 import win32con as c
@@ -21,10 +22,36 @@ TRAY = c.WM_APP + 1
 UPDATE = c.WM_APP + 2
 WM_DPICHANGED = 0x02E0
 user = ct.WinDLL("user32", use_last_error=True)
+user.GetForegroundWindow.restype = w.HWND
 user.SetWinEventHook.restype = w.HANDLE
 EVENT_PROC = ct.WINFUNCTYPE(
     None, w.HANDLE, w.DWORD, w.HWND, w.LONG, w.LONG, w.DWORD, w.DWORD
 )
+
+
+class Exchange(NamedTuple):
+    bot: str
+    foreground_count: int
+    entry_hwnd: int | None
+    window: tuple[int, int, int] | None = None
+
+    def allows_focus(self, hwnd, pid, foreground_count):
+        if self.window is None or self.foreground_count != foreground_count:
+            return False
+        target, renderer, process = self.window
+        return (
+            pid != 0
+            and pid == process
+            and hwnd in (target, renderer)
+            and self.entry_hwnd == target == user.GetForegroundWindow()
+        )
+
+
+class Counts(NamedTuple):
+    foreground: int
+    raw_focus: int
+    grok_focus: int
+    total_foreground: int
 
 
 class Events:
@@ -32,21 +59,47 @@ class Events:
         self.foreground = self.focus = 0
         self.menu = False
         self.menu_foreground = self.menu_focus = 0
-        self.active = None
+        self.counts = Counts(0, 0, 0, 0)
+        self.active: Exchange | None = None
+
+    def connected(self, window):
+        if self.active is not None:
+            self.active = self.active._replace(window=window)
 
     def record(self, hook, event, hwnd, obj, child, tid, tick):
+        active = self.active
+        pid = w.DWORD()
+        user.GetWindowThreadProcessId(w.HWND(hwnd), ct.byref(pid))
+        grok = self.counts.grok_focus
         if event == c.EVENT_SYSTEM_FOREGROUND:
             self.foreground += 1
             self.menu_foreground += self.menu
             name = "EVENT_SYSTEM_FOREGROUND"
+            classification = "foreground"
         else:
             self.focus += 1
             self.menu_focus += self.menu
             name = "EVENT_OBJECT_FOCUS"
-        pid = w.DWORD()
-        user.GetWindowThreadProcessId(w.HWND(hwnd), ct.byref(pid))
+            if self.menu:
+                classification = "menu_focus"
+            elif (
+                active
+                and active.allows_focus(hwnd, pid.value, self.foreground)
+                and active is self.active
+            ):
+                grok += 1
+                classification = "allowed_grok_focus"
+            else:
+                classification = "unexpected_focus"
+        self.counts = Counts(
+            self.foreground - self.menu_foreground,
+            self.focus - self.menu_focus,
+            grok,
+            self.foreground,
+        )
         logger.info(
-            "%s tick=%d hwnd=%s pid=%d object=%d child=%d thread=%d exchange=%s menu=%s",
+            "%s tick=%d hwnd=%s pid=%d object=%d child=%d thread=%d "
+            "exchange=%s menu=%s classification=%s",
             name,
             tick,
             hwnd,
@@ -54,22 +107,28 @@ class Events:
             obj,
             child,
             tid,
-            self.active,
+            active.bot if active else None,
             self.menu,
+            classification,
         )
 
-    @property
-    def counts(self):
-        return self.foreground - self.menu_foreground, self.focus - self.menu_focus
-
-    def report(self, label, start):
-        fg, focus = self.counts
-        logger.info("%s foreground=%d focus=%d", label, fg - start[0], focus - start[1])
+    def report(self, label, start: Counts):
+        end = self.counts
+        raw = end.raw_focus - start.raw_focus
+        grok = end.grok_focus - start.grok_focus
+        logger.info(
+            "%s foreground=%d focus=%d grok_focus=%d raw_focus=%d",
+            label,
+            end.foreground - start.foreground,
+            raw - grok,
+            grok,
+            raw,
+        )
 
     @contextmanager
     def exchange(self, bot):
         start = self.counts
-        self.active = bot
+        self.active = Exchange(bot, start.total_foreground, user.GetForegroundWindow())
         logger.info("exchange start bot=%s", bot)
         try:
             yield
@@ -89,7 +148,11 @@ class Events:
             try:
                 yield
             finally:
-                logger.info("outside menu foreground=%d focus=%d", *self.counts)
+                logger.info(
+                    "outside menu foreground=%d focus=%d",
+                    self.counts.foreground,
+                    self.counts.raw_focus,
+                )
                 logger.info(
                     "totals foreground=%d focus=%d", self.foreground, self.focus
                 )
