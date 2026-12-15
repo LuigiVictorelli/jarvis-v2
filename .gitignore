@@ -7,3 +7,7 @@ __pycache__/
 jarvis.log
 jarvis.log.[123]
 Jarvis*.lnk
+jarvis/frost/*.dll
+jarvis/frost/*.obj
+jarvis/frost/*.lib
+jarvis/frost/*.exp
