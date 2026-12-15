@@ -107,6 +107,9 @@ class Chat:
 def route(transcript, grok_only, chat, publish):
     decision = decide(transcript)
     bot, prompt = decision.bot, decision.prompt
+    if decision.kind == "ignore":
+        logger.info("speech ignore transcript=%r", transcript)
+        return
     if decision.kind != "route" or not bot or not prompt:
         logger.info("speech %s", decision.kind)
         return
@@ -139,19 +142,20 @@ def run(grok_only, events, publish):
                 logger.info("speech worker pid=%s", worker.worker.pid)
                 label = "Listening"
                 while True:
-                    start = events.counts
+                    listening_start = events.counts
                     audio = listen(sd.InputStream, detector, publish, label)
                     publish(Update(Phase.HEARD, "Heard you"))
-                    events.report("listening ended", start)
+                    events.report("listening ended", listening_start)
                     transcript, _ = worker.transcribe(audio)
                     label = "Listening again"
+                    turn_start = events.counts
                     try:
                         route(transcript, grok_only, chat, publish)
                     except Exception:
                         logger.exception("Exchange failed")
                         label = "Listening again · Exchange failed, see log"
                     finally:
-                        events.report("voice turn ended", start)
+                        events.report("voice turn ended", turn_start)
         except Exception:
             logger.exception("Speech failed, restarting")
             publish(Update(Phase.OTHER, "Speech failed, retrying"))
