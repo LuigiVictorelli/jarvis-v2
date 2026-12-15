@@ -1,5 +1,6 @@
 """Write local Windows shortcuts without starting Jarvis."""
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ def prepare():
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     if not pythonw.is_file():
         raise FileNotFoundError(pythonw)
+    subprocess.run([root / "jarvis" / "frost" / "build.cmd"], check=True)
     for name, args in (
         ("Jarvis", "-m jarvis"),
         ("Jarvis - Grok Bot only", "-m jarvis --grok-only"),
