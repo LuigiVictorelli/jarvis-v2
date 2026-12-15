@@ -184,7 +184,7 @@ HRESULT ready() {
     if (active->thread != GetCurrentThreadId()) return RPC_E_WRONG_THREAD;
     return active->failure;
 }
-} // namespace frost
+}
 
 extern "C" __declspec(dllexport) HRESULT WINAPI FrostOpen(const RECT* work, UINT dpi, HWND* out) noexcept {
     using namespace frost;

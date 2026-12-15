@@ -16,7 +16,6 @@ namespace abiComp = ABI::Windows::UI::Composition;
 namespace fx = Windows::Graphics::Effects;
 namespace abiFx = ABI::Windows::Graphics::Effects;
 
-// Expose D2D's composite effect to WinRT without pulling in Win2D.
 struct Composite : implements<Composite, fx::IGraphicsEffect, fx::IGraphicsEffectSource,
                               abiFx::IGraphicsEffectD2D1Interop> {
     Windows::Foundation::IPropertyValue mode;
@@ -163,16 +162,21 @@ struct Canvas {
         });
     }
 
+    static float roundedInset(int horizontal, int vertical, float radius) {
+        float dx = std::max(0.f, radius - horizontal);
+        float dy = std::max(0.f, radius - vertical);
+        return radius - sqrtf(dx * dx + dy * dy);
+    }
+
     void feather(int top) {
         if (top == maskTop) return;
-        const float radius = std::min(64 * scale, (height - 1 - top) * .5f);
-        // Distance from the nearest point on the rounded outline, in physical pixels.
-        // Mirror about the first and last pixel centers, including fractional DPI.
+        const int right = width - 1, bottom = height - 1;
+        const float radius = std::min(64 * scale, (bottom - top) * .5f);
         for (int y = 0; y < height; ++y) {
-            float dy = std::max(0.f, radius - std::min(y - top, height - 1 - y));
+            int vertical = std::min(y - top, bottom - y);
             for (int x = 0; x < width; ++x) {
-                float dx = std::max(0.f, radius - std::min(x, width - 1 - x));
-                float inside = radius - sqrtf(dx * dx + dy * dy);
+                int horizontal = std::min(x, right - x);
+                float inside = roundedInset(horizontal, vertical, radius);
                 pixels[y * width + x] = unsigned(255 * ramp(0, 44 * scale, inside)) << 24;
             }
         }
@@ -191,4 +195,4 @@ struct Canvas {
         }, full || changed ? nullptr : &strip);
     }
 };
-} // namespace frost
+}

@@ -11,7 +11,7 @@ namespace frost {
 using namespace D2D1;
 using namespace winrt;
 
-constexpr float MaxReplyHeight = 208; // DIPs
+constexpr float MaxReplyHeight = 208;
 constexpr float Width = 456, Height = MaxReplyHeight + 206;
 constexpr float Left = 56, Right = Width - 50, Baseline = Height - 88;
 constexpr float Line = 26, WaveX = Left - 2, WaveY = Height - 52;
@@ -220,4 +220,4 @@ struct Scene {
         }
     }
 };
-} // namespace frost
+}
