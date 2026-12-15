@@ -44,7 +44,9 @@ By default, Frost appears at the bottom right of the primary monitor, regardless
 
 ## Check the log
 
-Open `jarvis.log` in the checkout. Check `voice turn ended` for listening through the exchange and `overlay closed` for the full session. A memo should log one `memo play`, advancing slider readings, `memo idle` and `memo complete`.
+Open `jarvis.log` in the checkout. The `speech ignore` line includes the transcript when Jarvis hears no address or only a bot name. Jarvis omits the transcript for canceled, refused and routed requests.
+
+Check `listening ended` for focus changes while the microphone is open. For routed requests, `voice turn ended` and `exchange end` cover the same interval, from the start of the send through the reply or failure. The session totals in `overlay closed` also include changes during transcription and routing after **Heard you**. A memo should log one `memo play`, advancing slider readings, `memo idle` and `memo complete`.
 
 With another app in front and no user input, expect `foreground=0 focus=0 grok_focus=0 raw_focus=0`. When Grok Bot is already in front, Jarvis sends and plays immediately. Grok can move focus between Prompt and the memo button. Those events count toward `grok_focus` only while the same Grok window stays in front. On turn and overlay lines, `focus` counts all other focus events and `raw_focus` includes both.
 

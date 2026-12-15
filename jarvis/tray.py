@@ -112,18 +112,19 @@ class Events:
             classification,
         )
 
-    def report(self, label, start: Counts):
+    def report(self, label: str, start: Counts, *other_labels: str):
         end = self.counts
         raw = end.raw_focus - start.raw_focus
         grok = end.grok_focus - start.grok_focus
-        logger.info(
-            "%s foreground=%d focus=%d grok_focus=%d raw_focus=%d",
-            label,
-            end.foreground - start.foreground,
-            raw - grok,
-            grok,
-            raw,
-        )
+        for name in (label, *other_labels):
+            logger.info(
+                "%s foreground=%d focus=%d grok_focus=%d raw_focus=%d",
+                name,
+                end.foreground - start.foreground,
+                raw - grok,
+                grok,
+                raw,
+            )
 
     @contextmanager
     def exchange(self, bot):
@@ -134,7 +135,7 @@ class Events:
             yield
         finally:
             self.active = None
-            self.report(f"exchange end bot={bot}", start)
+            self.report(f"exchange end bot={bot}", start, "voice turn ended")
 
     @contextmanager
     def observe(self):

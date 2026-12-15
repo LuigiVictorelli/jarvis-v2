@@ -1,5 +1,6 @@
 import argparse
 import ctypes as ct
+import logging
 import time
 import uuid
 from _ctypes import COMError
@@ -9,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import comtypes.client
+import win32gui
 
+logger = logging.getLogger(__name__)
 uia: Any = comtypes.client.GetModule("UIAutomationCore.dll")
 client: Any = comtypes.client.CreateObject(
     uia.CUIAutomation, interface=uia.IUIAutomation
@@ -33,6 +36,7 @@ WinEventProc = ct.WINFUNCTYPE(
 )
 BOT = "Grok Bot"
 MAIN = "Grok Bot, Main Bot"
+RENDERER_CLASS = "Chrome_RenderWidgetHostHWND"
 
 
 def log(message):
@@ -419,6 +423,13 @@ def check_window(hwnd, renderer, state, foreground):
     return f"restored=true renderer_visible={user.IsWindowVisible(renderer)}"
 
 
+def document_renderer(documents):
+    if len(documents) != 1:
+        raise RuntimeError(f"Expected one Grok Bot UIA document, got {len(documents)}")
+    parent = client.RawViewWalker.GetParentElement(documents[0])
+    return parent.CurrentNativeWindowHandle
+
+
 def connect(recorder):
     if not recorder.start:
         raise RuntimeError("No foreground window")
@@ -436,12 +447,26 @@ def connect(recorder):
         and process(e.CurrentNativeWindowHandle) == "Grok Bot.exe"
     ]
     hwnd = root.CurrentNativeWindowHandle
-    (document,) = controls(root, uia.UIA_DocumentControlTypeId)
-    renderer = client.RawViewWalker.GetParentElement(document).CurrentNativeWindowHandle
+    documents = controls(root, uia.UIA_DocumentControlTypeId)
+    if documents:
+        renderer = document_renderer(documents)
+    else:
+        logger.info("Grok Bot hwnd=%s documents=0, looking up native renderer", hwnd)
+        renderer = win32gui.FindWindowEx(hwnd, 0, RENDERER_CLASS, None)
+        if not renderer or win32gui.FindWindowEx(hwnd, renderer, RENDERER_CLASS, None):
+            raise RuntimeError("Missing or ambiguous Grok Bot renderer")
     pid = root.CurrentProcessId
     recorder.window = (hwnd, renderer, pid)
     recorder.check()
     recorder.document = msaa_document(renderer)
+    if not documents:
+        documents = wait_for(
+            recorder,
+            lambda: controls(root, uia.UIA_DocumentControlTypeId),
+            "Grok Bot UIA document",
+        )
+        if document_renderer(documents) != renderer:
+            raise RuntimeError("Grok Bot document belongs to a different renderer")
     log(
         f"target={hwnd} renderer={renderer} pid={pid} "
         "pattern=IAccessible.accDoDefaultAction/accValue refresh=accHitTest "
