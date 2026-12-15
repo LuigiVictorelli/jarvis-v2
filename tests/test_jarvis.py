@@ -169,6 +169,13 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
         focus(200)
         return "Grok Bot, private request.", 0
 
+    decide = voice.decide
+
+    def choose_bot(transcript):
+        focus(201)
+        return decide(transcript)
+
+    monkeypatch.setattr(voice, "decide", choose_bot)
     worker = Mock(transcribe=transcribe)
     monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(InputStream=stream))
     monkeypatch.setitem(sys.modules, "probes.grok", SimpleNamespace(replies=api))
@@ -217,8 +224,8 @@ def test_voice_status_tracks_transcription_send_playback_and_failure(
         in caplog.messages
     )
     assert caplog.text.count("classification=allowed_grok_focus") == 2
-    assert "outside menu foreground=2 focus=4" in caplog.messages
-    assert "totals foreground=2 focus=4" in caplog.messages
+    assert "outside menu foreground=2 focus=6" in caplog.messages
+    assert "totals foreground=2 focus=6" in caplog.messages
     user.SetForegroundWindow.assert_not_called()
     assert timeline == [
         (5, "Starting", None),
